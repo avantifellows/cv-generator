@@ -72,15 +72,27 @@ on_exit() {
 }
 trap on_exit EXIT
 
-echo "Waiting for cloud-init to finish (if still running)..."
-cloud-init status --wait || true
+echo "Waiting for cloud-init to finish (up to 20 minutes if still running)..."
+ci_rc=0
+timeout 1200 cloud-init status --wait || ci_rc=$?
+if (( ci_rc == 124 )); then
+  echo "cloud-init is still running after 20 minutes; not deploying" >&2
+  exit 1
+elif (( ci_rc != 0 )); then
+  echo "cloud-init exited with status ${ci_rc}; continuing deploy."
+fi
 
 cd "$APP_DIR"
 PREV_SHA="$(sudo -H -u cvapp git rev-parse HEAD)"
 echo "Current commit before deploy: ${PREV_SHA}"
 
-echo "Fetching new-feature-branch and resetting to ${DEPLOY_SHA}..."
+echo "Fetching new-feature-branch and verifying ${DEPLOY_SHA}..."
 sudo -H -u cvapp git fetch origin new-feature-branch
+
+if ! sudo -H -u cvapp git cat-file -e "${DEPLOY_SHA}^{commit}"; then
+  echo "commit ${DEPLOY_SHA} not found after fetching new-feature-branch" >&2
+  exit 1
+fi
 
 ARMED=1
 sudo -H -u cvapp git reset --hard "$DEPLOY_SHA"

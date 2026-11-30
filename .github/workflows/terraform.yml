@@ -415,7 +415,7 @@ jobs:
         echo "🔖 Deployed commit: ${DEPLOY_SHA}"
         echo "🚀 Deployment completed successfully"
 
-    # Cancel any still-running SSM deploy command if the workflow fails or is cancelled
+    # Cancel SSM deploy command on failure/cancellation only if it has not started running
     - name: Cancel SSM command on failure
       if: (failure() || cancelled()) && steps.ssm_deploy.outputs.command_id != ''
       env:
@@ -423,5 +423,29 @@ jobs:
         COMMAND_ID: ${{ steps.ssm_deploy.outputs.command_id }}
       run: |
         set -euo pipefail
-        echo "🛑 Cancelling SSM command ${COMMAND_ID} on ${INSTANCE_ID}..."
-        aws ssm cancel-command --command-id "$COMMAND_ID" --instance-ids "$INSTANCE_ID" || true
+        err_file="$(mktemp)"
+        trap 'rm -f "$err_file"' EXIT
+
+        status="Pending"
+        if output="$(aws ssm get-command-invocation \
+          --command-id "$COMMAND_ID" \
+          --instance-id "$INSTANCE_ID" \
+          --output json 2>"$err_file")"; then
+          if [[ -s "$err_file" ]]; then
+            echo "⚠️ aws ssm get-command-invocation warning: $(cat "$err_file")" >&2
+          fi
+          status="$(jq -r '.Status // "Pending"' <<< "$output")"
+        else
+          echo "⚠️ Could not look up SSM invocation status (treating as Pending): $(cat "$err_file")" >&2
+          status="Pending"
+        fi
+
+        case "$status" in
+          Pending|Delayed)
+            echo "🛑 Cancelling SSM command ${COMMAND_ID} on ${INSTANCE_ID} (status: ${status})..."
+            aws ssm cancel-command --command-id "$COMMAND_ID" --instance-ids "$INSTANCE_ID" || true
+            ;;
+          *)
+            echo "Not cancelling (status: ${status}); the server-side script will finish or roll back on its own."
+            ;;
+        esac
