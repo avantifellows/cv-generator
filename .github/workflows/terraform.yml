@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: deploy-production
@@ -28,6 +29,7 @@ jobs:
   terraform:
     name: 'Terraform Plan & Apply'
     runs-on: ubuntu-latest
+    environment: Production
     timeout-minutes: 60  # Allow time for fallback reboot + slow cloud-init + SSM deploy if needed
     
     # Working directory for all terraform commands
@@ -51,8 +53,8 @@ jobs:
     - name: Configure AWS Credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        role-to-assume: arn:aws:iam::111766607077:role/cv-generator-prod-deploy
+        role-session-name: cv-generator-deploy-${{ github.run_id }}
         aws-region: ${{ env.AWS_REGION }}
 
     # Initialize Terraform with S3 backend
