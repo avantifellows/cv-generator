@@ -7,21 +7,13 @@
     <!-- Toastify for toast notifications -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
     <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
-    <!-- Form UX modules: error popup, sticky section nav, floating add-section button -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lora:wght@600;700&display=swap">
-    <script src="/static/js/error-dialog.js?v=11"></script>
-    <script src="/static/js/section-nav.js?v=11"></script>
-    <script src="/static/js/tour.js?v=11"></script>
-    <script src="/static/js/preview-spellcheck.js?v=11"></script>
     <style>
         body {
             font-family: Arial, sans-serif;
             max-width: 800px;
             margin: 0 auto;
             padding: 20px;
-            background-color: var(--af-cream);
+            background-color: #f5f5f5;
         }
         .container {
             background-color: white;
@@ -37,7 +29,7 @@
         .section {
             margin-bottom: 30px;
             padding: 20px;
-            background-color: var(--af-cream);
+            background-color: #f9f9f9;
             border-radius: 5px;
         }
         .section h2 {
@@ -76,7 +68,7 @@
             min-width: 0;
         }
         button {
-            background-color: var(--af-primary);
+            background-color: #4299e1;
             color: white;
             padding: 15px 30px;
             border: none;
@@ -87,13 +79,13 @@
             margin-top: 20px;
         }
         button:hover {
-            background-color: var(--af-primary-dark);
+            background-color: #3182ce;
         }
         
         /* Resume management styles */
         .resume-info {
-            background-color: var(--af-primary-soft);
-            border: 1px solid var(--af-primary);
+            background-color: #e3f2fd;
+            border: 1px solid #2196f3;
             border-radius: 5px;
             padding: 15px;
             margin-bottom: 20px;
@@ -101,7 +93,7 @@
         }
         
         .resume-info input[readonly] {
-            background-color: var(--af-cream);
+            background-color: #f5f5f5;
             border: 1px solid #ddd;
             color: #666;
         }
@@ -117,7 +109,7 @@
             position: fixed;
             top: 20px;
             right: 20px;
-            background-color: var(--af-primary);
+            background-color: #2196f3;
             color: white;
             padding: 12px 24px;
             border-radius: 8px;
@@ -284,7 +276,7 @@
             font-size: 14px;
         }
         .btn-primary {
-            background-color: var(--af-primary);
+            background-color: #4299e1;
             color: white;
             padding: 10px 20px;
             border: none;
@@ -294,12 +286,12 @@
             transition: background-color 0.2s;
         }
         .btn-primary:hover {
-            background-color: var(--af-primary-dark);
+            background-color: #3182ce;
         }
         .btn-transparent {
             background-color: transparent;
-            color: var(--af-primary);
-            border: 1px solid var(--af-primary);
+            color: #4299e1;
+            border: 1px solid #4299e1;
             padding: 8px 16px;
             border-radius: 5px;
             cursor: pointer;
@@ -307,18 +299,18 @@
             transition: all 0.2s;
         }
         .btn-transparent:hover {
-            background-color: var(--af-primary-soft);
-            color: var(--af-primary-dark);
-            border-color: var(--af-primary-dark);
+            background-color: rgba(66, 153, 225, 0.1);
+            color: #3182ce;
+            border-color: #3182ce;
         }
         .add-section-button {
             margin-bottom: 15px;
         }
         .add-section-button button:hover {
-            background-color: var(--af-primary-dark) !important;
+            background-color: #3182ce !important;
         }
         .add-section-button button:active {
-            background-color: var(--af-primary-dark) !important;
+            background-color: #2c5aa0 !important;
         }
         .add-button-container {
             text-align: center;
@@ -402,16 +394,10 @@
         align-items: flex-start;
         justify-content: center;
     }
-    .form-section {
-        flex: 1 1 560px;
-        max-width: 680px;
-        min-width: 0;
-        box-sizing: border-box;
-    }
-    .preview-section {
-        flex: 1 1 520px;
-        max-width: 640px;
-        min-width: 0;
+    .form-section, .preview-section {
+        flex: 0 0 600px;
+        max-width: 600px;
+        min-width: 350px;
         box-sizing: border-box;
     }
     .preview-section {
@@ -429,7 +415,7 @@
         overflow: auto;
         box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     }
-    @media (max-width: 1023px) {
+    @media (max-width: 1300px) {
         .main-flex {
             flex-direction: column;
             align-items: stretch;
@@ -502,8 +488,8 @@
         left: 0;
         height: 2px;
         width: 0%;
-        background: linear-gradient(90deg, var(--af-primary), var(--af-orange));
-        box-shadow: 0 0 8px rgba(205,70,56,0.3);
+        background: linear-gradient(90deg, #4C5196, #6f74c9);
+        box-shadow: 0 0 8px rgba(76,81,150,0.3);
         z-index: 99998;
         transition: width 0.2s ease-out, opacity 0.3s ease;
         opacity: 0;
@@ -552,8 +538,8 @@
 
     /* Section Reorder Styles */
     .section-reorder-container {
-        background-color: var(--af-cream);
-        border: 1px solid var(--af-rule);
+        background-color: #f0f4f8;
+        border: 1px solid #d1d9e6;
         border-radius: 8px;
         padding: 15px;
         margin-bottom: 20px;
@@ -583,7 +569,7 @@
     }
     .section-reorder-item:hover {
         background-color: #f7fafc;
-        border-color: var(--af-primary);
+        border-color: #4299e1;
     }
     .section-reorder-item.dragging {
         opacity: 0.5;
@@ -657,12 +643,12 @@
         transition: all 0.2s;
     }
     .section-type-option:hover {
-        border-color: var(--af-primary);
+        border-color: #4299e1;
         background-color: #f7fafc;
     }
     .section-type-option.selected {
-        border-color: var(--af-primary);
-        background-color: var(--af-primary-soft);
+        border-color: #4299e1;
+        background-color: #ebf8ff;
     }
     .section-type-option h4 {
         margin: 0 0 4px 0;
@@ -715,7 +701,7 @@
     }
     .custom-section-title-input:focus {
         outline: none;
-        border-bottom: 2px solid var(--af-primary);
+        border-bottom: 2px solid #4299e1;
     }
 
     /* Tabular custom section styles */
@@ -746,7 +732,7 @@
     .section-picker-btn {
         width: 100%;
         padding: 15px;
-        background-color: var(--af-cream);
+        background-color: #f0f4f8;
         border: 2px dashed #48bb78;
         border-radius: 8px;
         color: #48bb78;
@@ -786,7 +772,7 @@
     }
     .section-picker-item:hover {
         background-color: #f7fafc;
-        border-color: var(--af-primary);
+        border-color: #4299e1;
     }
     .section-picker-item.disabled {
         opacity: 0.5;
@@ -819,72 +805,33 @@
     }
 
     </style>
-    <!-- Avanti theme + form UX modules load after the inline styles so they win -->
-    <link rel="stylesheet" href="/static/css/avanti-theme.css?v=11">
-    <link rel="stylesheet" href="/static/css/form-ux.css?v=11">
 </head>
 <body>
     <div id="global-progress-bar"></div>
     <!-- Home Button -->
-    <header class="af-page-header">
-        <a href="/" class="home-button" aria-label="Home">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-            </svg>
-            Home
-        </a>
-        <h1 class="af-page-title">CV Generator</h1>
-        <button type="button" class="af-help-btn" onclick="CVTour.start()" title="Show tips" aria-label="Show tips">?</button>
-        <button type="button" id="save-export-btn" class="af-save-export-btn" onclick="openExportDialog()" aria-haspopup="dialog">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2v9.67z"/></svg>
-            <span><span class="af-hide-narrow">Save &amp; </span>Export</span>
-        </button>
-    </header>
-
-    <!-- Save & Export dialog -->
-    <div id="exportDialog" class="modal-overlay" style="display: none;" onclick="if (event.target === this) closeExportDialog()">
-        <div class="modal-content af-export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title">
-            <div class="modal-header">
-                <h3 id="export-dialog-title">Save &amp; Export</h3>
-                <button type="button" class="modal-close" onclick="closeExportDialog()" aria-label="Close">×</button>
-            </div>
-            <p class="af-export-note">Your changes are saved automatically as you type.</p>
-            <button type="button" class="af-export-option" id="download-pdf-btn" onclick="exportAction('pdf')">
-                <span class="af-export-icon" aria-hidden="true">📄</span>
-                <span class="af-export-text"><strong>Download as PDF</strong><small>Save a print-ready copy of your CV to this device</small></span>
-            </button>
-            <button type="button" class="af-export-option" id="copy-share-btn" onclick="exportAction('view')" {% if not resume_id %}disabled{% endif %}>
-                <span class="af-export-icon" aria-hidden="true">👁️</span>
-                <span class="af-export-text"><strong>Copy view link</strong><small>Read-only link to share with recruiters or mentors</small></span>
-            </button>
-            <button type="button" class="af-export-option" id="copy-edit-btn" onclick="exportAction('edit')" {% if not resume_id %}disabled{% endif %}>
-                <span class="af-export-icon" aria-hidden="true">✏️</span>
-                <span class="af-export-text"><strong>Copy edit link</strong><small>Private link to come back and keep editing — don't share it</small></span>
-            </button>
-        </div>
-    </div>
-
+    <a href="/" class="home-button" aria-label="Home">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+        </svg>
+        Home
+    </a>
     <div class="main-flex">
         <div class="form-section">
     <div class="container">
-        <!-- Toolbar actions: Reorder + Edit (font) — moved into the sticky section bar by section-nav.js -->
-        <div id="form-toolbar-actions" class="af-toolbar-actions">
-            <button type="button" id="reorderSectionsBtn" class="af-tool-btn" onclick="openReorderModal()" title="Reorder sections">
-                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3l-4 4h3v7h2V7h3L7 3zm10 18l4-4h-3v-7h-2v7h-3l4 4z"/></svg>
-                <span class="af-tool-label">Reorder</span>
-            </button>
+        <!-- Font Customization Button and Panel -->
+        <div style="position: relative;">
             <!-- Font Settings Button -->
-            <button type="button" id="fontSettingsBtn" class="af-tool-btn" title="Edit font and spacing">
+            <button type="button" id="fontSettingsBtn" style="position: absolute; top: 0; right: 0; background-color: transparent; color: #007bff; padding: 8px 12px; border: 1px solid #007bff; border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 6px; min-width: auto; width: auto; transition: all 0.3s ease; backdrop-filter: blur(10px);">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
                 </svg>
-                <span class="af-tool-label">Edit</span>
+                Edit Font and Spacing
             </button>
             
             <!-- Font Customization Panel (Hidden by default) -->
             <div id="fontCustomizationPanel" style="background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; margin-bottom: 30px; display: none; position: absolute; top: 40px; right: 0; width: 400px; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.15); max-width: calc(100vw - 40px); min-width: 300px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h3 style="margin: 0; color: #495057; border-bottom: 2px solid var(--af-primary); padding-bottom: 10px;">Font Customization</h3>
+                    <h3 style="margin: 0; color: #495057; border-bottom: 2px solid #007bff; padding-bottom: 10px;">Font Customization</h3>
                     <button type="button" id="closeFontPanel" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #666;">×</button>
                 </div>
                 
@@ -955,12 +902,18 @@
                 </div>
                 
                 <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #dee2e6;">
-                    <button type="button" id="applyFontSettings" style="background-color: var(--af-primary); color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; width: 100%; margin-bottom: 10px;">Apply Font Settings</button>
+                    <button type="button" id="applyFontSettings" style="background-color: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; width: 100%; margin-bottom: 10px;">Apply Font Settings</button>
                     <span style="font-size: 12px; color: #6c757d; text-align: center; display: block;">Changes will apply to both preview and final CV</span>
                 </div>
             </div>
         </div>
         
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; margin-top: 40px;">
+            <h1 style="margin: 0;">CV Generator</h1>
+            <!-- <button type="button" id="download-pdf-top-btn" class="btn-primary" onclick="downloadPDF()" style="padding: 12px 20px; font-size: 16px;">
+                📄 Download PDF
+            </button> -->
+        </div>
         <form id="cvForm" method="post" action="/generate">
             <!-- Hidden fields for resume management -->
             {% if resume_id %}
@@ -972,8 +925,24 @@
             <!-- Hidden field for custom sections JSON -->
             <input type="hidden" id="custom_sections_json" name="custom_sections_json" value="[]">
 
+            <!-- Section Reorder UI -->
+            <div class="section-reorder-container">
+                <h3>📋 Reorder Sections (Drag to reorder)</h3>
+                <ul class="section-reorder-list" id="section-reorder-list">
+                    <!-- Only visible sections are shown here initially -->
+                    <li class="section-reorder-item" data-section="summary-section">
+                        <span class="drag-handle">☰</span>
+                        <span class="section-name">Professional Summary</span>
+                    </li>
+                    <li class="section-reorder-item" data-section="education-section">
+                        <span class="drag-handle">☰</span>
+                        <span class="section-name">Educational Qualifications</span>
+                    </li>
+                </ul>
+            </div>
+
             <!-- Personal Information -->
-            <div class="section" id="personal-info-section">
+            <div class="section">
                 <h2>Personal Information</h2>
                 <div class="form-group">
                     <label for="full_name">Full Name</label>
@@ -1065,7 +1034,10 @@
                 </div>
             </div>
 
-            <!-- Add Section: floating "+" button, created by static/js/section-nav.js -->
+            <!-- Add Section Button -->
+            <button type="button" class="section-picker-btn" onclick="openSectionPicker()">
+                ➕ Add Section
+            </button>
 
             <!-- Work Experience -->
             <div class="section hidden-section" id="work-experience-section">
@@ -1425,7 +1397,7 @@
                         </div>
                         <span class="section-status"></span>
                     </li>
-                    <li class="section-picker-item" id="pickerCustomItem" onclick="addSectionFromPicker('custom')">
+                    <li class="section-picker-item" onclick="addSectionFromPicker('custom')">
                         <span class="section-icon">✨</span>
                         <div class="section-info">
                             <h4>Custom Section</h4>
@@ -1516,29 +1488,6 @@
             </div>
         </div>
 
-        <!-- Reorder Sections Modal -->
-        <div id="reorderModal" class="modal-overlay" style="display: none;" onclick="if (event.target === this) closeReorderModal()">
-            <div class="modal-content af-reorder-dialog" role="dialog" aria-modal="true" aria-labelledby="reorder-title">
-                <div class="modal-header">
-                    <h3 id="reorder-title">Reorder sections</h3>
-                    <button type="button" class="modal-close" onclick="closeReorderModal()" aria-label="Close">×</button>
-                </div>
-                <p class="af-modal-hint">Drag sections, or use the arrows, to set the order they appear in your CV.</p>
-                <ul class="section-reorder-list" id="section-reorder-list">
-                    <!-- Only visible sections are shown here initially -->
-                    <li class="section-reorder-item" data-section="summary-section">
-                        <span class="drag-handle">☰</span>
-                        <span class="section-name">Professional Summary</span>
-                    </li>
-                    <li class="section-reorder-item" data-section="education-section">
-                        <span class="drag-handle">☰</span>
-                        <span class="section-name">Educational Qualifications</span>
-                    </li>
-                </ul>
-                <button type="button" class="btn-primary af-modal-done" onclick="closeReorderModal()">Done</button>
-            </div>
-        </div>
-
         <!-- Custom Section Modal -->
         <div id="customSectionModal" class="modal-overlay" style="display: none;">
             <div class="modal-content">
@@ -1556,7 +1505,7 @@
                     <label style="display: block; margin-bottom: 8px; font-weight: bold;">Section Type</label>
 
                     <div class="section-type-option" id="typeDefault" onclick="selectSectionType('default')">
-                        <h4>📝 Plain text</h4>
+                        <h4>📝 Default</h4>
                         <p>Like Work Experience or Projects - with entries containing title, description, and bullet points</p>
                     </div>
 
@@ -1594,8 +1543,18 @@
             <h3 style="margin: 0; color: #4a5568;">Live Preview</h3>
             <div style="display: flex; gap: 10px;">
                 <button type="button" id="expand-preview-btn" class="btn-transparent" onclick="togglePreviewExpand()" style="padding: 8px 16px; font-size: 14px;">
-                    <svg width="15" height="15" viewBox="0 0 512 512" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"><path d="M80 176V80h96M80 80l144 144M336 80h96v96M432 80L288 224M80 336v96h96M80 432l144-144M336 432h96v-96M432 432L288 288"/></svg>
-                    Expand
+                    ↙↗ Expand
+                </button>
+                <button type="button" id="download-pdf-btn" class="btn-transparent" onclick="downloadPDF()" style="padding: 8px 16px; font-size: 14px;">
+                    📄 Download PDF
+                </button>
+                {% if resume_id %}
+                <button type="button" id="copy-edit-btn" class="btn-transparent" onclick="copyEditUrl()" style="padding: 8px 16px; font-size: 14px;">
+                    📋 Copy Edit URL
+                </button>
+                {% endif %}
+                <button type="button" id="copy-share-btn" class="btn-transparent" onclick="shareResume()" style="padding: 8px 16px; font-size: 14px;">
+                    📋 Copy Share URL
                 </button>
             </div>
         </div>
@@ -3253,7 +3212,6 @@
     // Full-screen preview functionality
     let isPreviewExpanded = false;
     
-    const EXPAND_ICON = '<svg width="15" height="15" viewBox="0 0 512 512" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"><path d="M80 176V80h96M80 80l144 144M336 80h96v96M432 80L288 224M80 336v96h96M80 432l144-144M336 432h96v-96M432 432L288 288"/></svg>';
     function togglePreviewExpand() {
         const previewContainer = document.getElementById('cv-preview-container');
         const expandBtn = document.getElementById('expand-preview-btn');
@@ -3273,7 +3231,7 @@
             previewContainer.style.padding = '20px';
             previewContainer.style.boxSizing = 'border-box';
             
-            expandBtn.innerHTML = EXPAND_ICON + ' Exit';
+            expandBtn.innerHTML = '↙↗ Exit';
             isPreviewExpanded = true;
             
             // Add close button overlay
@@ -3310,7 +3268,7 @@
             previewContainer.style.padding = '';
             previewContainer.style.boxSizing = '';
             
-            expandBtn.innerHTML = EXPAND_ICON + ' Expand';
+            expandBtn.innerHTML = '↙↗ Expand';
             isPreviewExpanded = false;
             
             // Remove close button overlay
@@ -3322,77 +3280,61 @@
     }
     
     // Download PDF functionality
-    // Download the PDF in the background so problems can be shown in a
-    // popup instead of opening a new tab with a raw error.
-    async function downloadPDF() {
+    function downloadPDF() {
         const btns = [
             document.getElementById('download-pdf-btn'),
-            document.getElementById('save-export-btn')
+            document.getElementById('download-pdf-bottom-btn')
         ].filter(Boolean);
-        const setBusy = (busy) => btns.forEach(b => {
-            b.disabled = busy;
-            if (busy) {
-                b.setAttribute('data-loading', 'true');
-                if (!b.querySelector('.button-spinner')) { const sp = document.createElement('span'); sp.className = 'button-spinner'; b.appendChild(sp); }
-            } else {
-                b.removeAttribute('data-loading');
-                const sp = b.querySelector('.button-spinner'); if (sp) sp.remove();
-            }
-        });
-
-        const form = document.getElementById('cvForm');
-        const fullName = (new FormData(form).get('full_name') || '').trim();
-        if (!fullName) {
-            CVErrors.show({
-                title: 'Add your name first',
-                errors: [{
-                    message: 'Personal Information → Full Name: please enter your name before downloading the PDF.',
-                    field: 'full_name', section_id: 'personal-info-section'
-                }]
-            });
+        btns.forEach(b => { b.disabled = true; b.setAttribute('data-loading', 'true'); if (!b.querySelector('.button-spinner')) { const sp=document.createElement('span'); sp.className='button-spinner'; b.appendChild(sp);} });
+        startGlobalProgress();
+        // Check if form has data
+        const formData = new FormData(document.getElementById('cvForm'));
+        let hasData = false;
+        
+        // Check if any required fields are filled
+        const fullName = formData.get('full_name');
+        if (fullName && fullName.trim()) {
+            hasData = true;
+        }
+        
+        if (!hasData) {
+            alert('Please fill in at least your name before downloading the PDF.');
+            btns.forEach(b => { b.disabled = false; b.removeAttribute('data-loading'); const sp=b.querySelector('.button-spinner'); if (sp) sp.remove(); });
+            failGlobalProgress();
             return;
         }
-
-        setBusy(true);
-        startGlobalProgress();
+        
+        // Submit form to generate endpoint but set target to open in new tab for PDF download
+        const form = document.getElementById('cvForm');
+        const originalAction = form.action;
+        const originalTarget = form.target;
+        
+        // Temporarily modify form to download PDF directly
+        form.action = '/generate';
+        form.target = '_blank';
 
         // Collect custom sections data and update section order before submission
         collectCustomSectionsData();
         updateSectionOrder();
 
-        const formData = new FormData(form);
-        formData.set('download_pdf', 'true');
+        // Create hidden input to indicate PDF download request
+        const pdfInput = document.createElement('input');
+        pdfInput.type = 'hidden';
+        pdfInput.name = 'download_pdf';
+        pdfInput.value = 'true';
+        form.appendChild(pdfInput);
 
-        let ok = false;
-        try {
-            const resp = await fetch('/generate', { method: 'POST', body: formData });
-            const type = resp.headers.get('content-type') || '';
-            if (resp.ok && type.includes('application/pdf')) {
-                const blob = await resp.blob();
-                const disposition = resp.headers.get('content-disposition') || '';
-                const match = disposition.match(/filename="?([^";]+)"?/i);
-                const filename = match ? match[1] : 'CV.pdf';
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 10000);
-                ok = true;
-            } else {
-                await CVErrors.fromResponse(resp);
-            }
-        } catch (e) {
-            CVErrors.show({
-                title: 'Couldn’t reach the server',
-                errors: [{ message: 'Please check your internet connection and try downloading again. Your changes are saved in this page.' }]
-            });
-        } finally {
-            setBusy(false);
-            ok ? endGlobalProgress() : failGlobalProgress();
-        }
+        // Submit the form
+        form.submit();
+        
+        // Restore original form attributes and button states shortly after submit
+        setTimeout(() => {
+            form.action = originalAction;
+            form.target = originalTarget;
+            form.removeChild(pdfInput);
+            btns.forEach(b => { b.disabled = false; b.removeAttribute('data-loading'); const sp=b.querySelector('.button-spinner'); if (sp) sp.remove(); });
+            endGlobalProgress();
+        }, 800);
     }
 
     // Helper functions for getting form data
@@ -3480,7 +3422,7 @@
         
         setTimeout(() => {
             button.textContent = originalText;
-            button.style.backgroundColor = '';
+            button.style.backgroundColor = '#007bff';
         }, 2000);
     }
     
@@ -3773,7 +3715,7 @@
         const resumeInfo = document.createElement('div');
         resumeInfo.style.cssText = `
             background-color: #e3f2fd;
-            border: 1px solid var(--af-primary);
+            border: 1px solid #2196f3;
             border-radius: 5px;
             padding: 15px;
             margin-bottom: 20px;
@@ -3790,14 +3732,14 @@
             <div style="margin-bottom: 15px;">
                 <strong>Edit URL (Copy this to return later):</strong> 
                 <input type="text" value="${currentUrl}" readonly style="width: 300px; padding: 5px; margin-left: 10px;">
-                <button type="button" onclick="copyToClipboard('${currentUrl}')" style="margin-left: 10px; padding: 5px 10px; background-color: var(--af-primary); color: white; border: none; border-radius: 3px; cursor: pointer;">
+                <button type="button" onclick="copyToClipboard('${currentUrl}')" style="margin-left: 10px; padding: 5px 10px; background-color: #2196f3; color: white; border: none; border-radius: 3px; cursor: pointer;">
                     Copy Edit URL
                 </button>
             </div>
             <div style="margin-bottom: 15px;">
                 <strong>Share URL (For others to view only):</strong> 
                 <input type="text" value="${shareUrl}" readonly style="width: 300px; padding: 5px; margin-left: 10px;">
-                <button type="button" onclick="copyToClipboard('${shareUrl}')" style="margin-left: 10px; padding: 5px 10px; background-color: var(--af-primary-dark); color: white; border: none; border-radius: 3px; cursor: pointer;">
+                <button type="button" onclick="copyToClipboard('${shareUrl}')" style="margin-left: 10px; padding: 5px 10px; background-color: #4caf50; color: white; border: none; border-radius: 3px; cursor: pointer;">
                     Copy Share URL
                 </button>
             </div>
@@ -3838,34 +3780,9 @@
         const currentUrl = window.location.href;
         startGlobalProgress();
         copyToClipboard(currentUrl);
-        // Make sure the latest changes are saved before the link is used
-        collectCustomSectionsData();
-        updateSectionOrder();
-        autoSaveDraft().catch(() => {/* ignore */}).finally(() => {
-            if (btn) { btn.disabled = false; btn.removeAttribute('data-loading'); const sp=btn.querySelector('.button-spinner'); if (sp) sp.remove(); }
-            endGlobalProgress();
-        });
+        setTimeout(() => { if (btn) { btn.disabled = false; btn.removeAttribute('data-loading'); const sp=btn.querySelector('.button-spinner'); if (sp) sp.remove(); } endGlobalProgress(); }, 600);
     }
     
-    // Save & Export dialog
-    function openExportDialog() {
-        document.getElementById('exportDialog').style.display = 'flex';
-        const first = document.querySelector('#exportDialog .af-export-option:not([disabled])');
-        if (first) first.focus();
-        document.addEventListener('keydown', exportDialogKeys);
-    }
-    function closeExportDialog() {
-        document.getElementById('exportDialog').style.display = 'none';
-        document.removeEventListener('keydown', exportDialogKeys);
-    }
-    function exportDialogKeys(e) { if (e.key === 'Escape') closeExportDialog(); }
-    function exportAction(kind) {
-        closeExportDialog();
-        if (kind === 'pdf') downloadPDF();
-        else if (kind === 'view') shareResume();
-        else if (kind === 'edit') copyEditUrl();
-    }
-
     // Share resume function
     function shareResume() {
         if (!currentResumeId) return;
@@ -3946,7 +3863,7 @@
         bar.style.width = '100%';
         setTimeout(() => {
             bar.style.opacity = '0';
-            setTimeout(() => { bar.style.width = '0%'; bar.style.background = original || 'linear-gradient(90deg, #CD4638, #E2750F)'; }, 300);
+            setTimeout(() => { bar.style.width = '0%'; bar.style.background = original || 'linear-gradient(90deg, #4C5196, #6f74c9)'; }, 300);
         }, 200);
     }
 
@@ -4394,49 +4311,6 @@
         list.appendChild(item);
     }
 
-    // Reorder popup: drag, or ↑/↓ buttons (which also work on touch screens)
-    function openReorderModal() {
-        decorateReorderItems();
-        document.getElementById('reorderModal').style.display = 'flex';
-        document.addEventListener('keydown', reorderModalKeys);
-    }
-    function closeReorderModal() {
-        document.getElementById('reorderModal').style.display = 'none';
-        document.removeEventListener('keydown', reorderModalKeys);
-    }
-    function reorderModalKeys(e) { if (e.key === 'Escape') closeReorderModal(); }
-    function decorateReorderItems() {
-        const list = document.getElementById('section-reorder-list');
-        list.querySelectorAll('.section-reorder-item').forEach(item => {
-            if (item.querySelector('.af-move-btns')) return;
-            const wrap = document.createElement('span');
-            wrap.className = 'af-move-btns';
-            wrap.innerHTML = '<button type="button" class="af-move-btn" data-dir="up" aria-label="Move up">▲</button>' +
-                             '<button type="button" class="af-move-btn" data-dir="down" aria-label="Move down">▼</button>';
-            item.appendChild(wrap);
-        });
-        updateMoveButtons();
-    }
-    function updateMoveButtons() {
-        const items = [...document.querySelectorAll('#section-reorder-list .section-reorder-item')];
-        items.forEach((item, i) => {
-            const up = item.querySelector('[data-dir="up"]'), down = item.querySelector('[data-dir="down"]');
-            if (up) up.disabled = i === 0;
-            if (down) down.disabled = i === items.length - 1;
-        });
-    }
-    document.addEventListener('click', function (e) {
-        const btn = e.target.closest('.af-move-btn');
-        if (!btn) return;
-        const item = btn.closest('.section-reorder-item');
-        if (btn.dataset.dir === 'up' && item.previousElementSibling) item.parentNode.insertBefore(item, item.previousElementSibling);
-        if (btn.dataset.dir === 'down' && item.nextElementSibling) item.parentNode.insertBefore(item.nextElementSibling, item);
-        updateMoveButtons();
-        btn.focus();
-        updateSectionOrder();
-        renderPreview();
-    });
-
     // ============================================
     // SECTION REORDERING FUNCTIONALITY
     // ============================================
@@ -4462,7 +4336,6 @@
     function handleDragEnd(e) {
         this.classList.remove('dragging');
         draggedItem = null;
-        updateMoveButtons();
         updateSectionOrder();
         renderPreview();
     }
@@ -4757,12 +4630,6 @@
         updateSectionOrder();
         // Initial render with page breaks
         renderPreview();
-        // Sticky section nav, collapsible sections and floating "+" button
-        CVSectionNav.init();
-        // First-visit tips (replay with the ? button in the header)
-        CVTour.maybeStart();
-        // Underline possible spelling mistakes in the live preview
-        CVSpell.init();
     });
     </script>
 </body>

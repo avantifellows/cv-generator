@@ -3,7 +3,7 @@ CV Generator Application - Refactored Version 2.0
 Clean architecture with Pydantic models and service layer
 """
 from fastapi import FastAPI, Request, HTTPException, Depends, Form
-from fastapi.responses import HTMLResponse, FileResponse, RedirectResponse, Response, JSONResponse
+from fastapi.responses import HTMLResponse, FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.exceptions import RequestValidationError
@@ -32,7 +32,6 @@ from app.services.resume_storage_service import create_resume_storage_service
 from app.core.exceptions import CVGenerationError, CVNotFoundError, TemplateError, PDFGenerationError
 from app.core.logging import setup_logging, get_logger
 from app.core.id_codec import encode_share_token, decode_share_token
-from app.core.error_messages import friendly_errors
 
 # Setup logging
 setup_logging(level="INFO")
@@ -125,22 +124,10 @@ async def cv_generation_error_handler(request: Request, exc: CVGenerationError):
     raise HTTPException(status_code=500, detail=str(exc))
 
 
-def validation_error_response(exc) -> JSONResponse:
-    """422 response listing each problem in plain language for the form's error popup."""
-    return JSONResponse(
-        status_code=422,
-        content={
-            "error": "validation",
-            "title": "Please fix a few things before downloading",
-            "errors": friendly_errors(exc.errors()),
-        },
-    )
-
-
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     logger.warning(f"Validation error: {str(exc)}")
-    return validation_error_response(exc)
+    return HTTPException(status_code=422, detail=f"Validation error: {str(exc)}")
 
 
 # API Endpoints
@@ -708,24 +695,10 @@ async def generate_cv(request: Request):
         
         # Return redirect response
         return RedirectResponse(url=f"/cv/{cv_id}", status_code=302)
-
-    except PydanticValidationError as e:
-        logger.warning(f"Validation error in generate_cv: {str(e)}")
-        return validation_error_response(e)
+        
     except Exception as e:
         logger.error(f"Error in generate_cv endpoint: {str(e)}")
-        return JSONResponse(
-            status_code=500,
-            content={
-                "error": "server",
-                "title": "We couldn't create your CV",
-                "errors": [{
-                    "section": None, "section_id": None, "field": None,
-                    "message": "Something went wrong on our side while building your PDF. "
-                               "Your changes are saved — please try again in a moment.",
-                }],
-            },
-        )
+        raise HTTPException(status_code=500, detail=f"Error generating CV: {str(e)}")
 
 
 
