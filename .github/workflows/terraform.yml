@@ -2,7 +2,8 @@ name: 'Terraform Infrastructure'
 
 on:
   push:
-    branches: [ "new-feature-branch" ]
+    # new-feature-branch is kept only for the rename transition and will be removed
+    branches: [ "main", "new-feature-branch" ]
   workflow_dispatch: # Allow manual trigger
 
 permissions:

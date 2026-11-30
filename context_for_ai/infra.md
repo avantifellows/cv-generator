@@ -341,12 +341,11 @@ chown cvapp:cvapp /home/cvapp/app
 # Git repository cloning with branch management
 if [ ! -d "/home/cvapp/app/.git" ]; then
     sudo -u cvapp git clone ${repo_url} app
-    sudo -u cvapp git checkout new-feature-branch
+    sudo -u cvapp git checkout main
 else
-    # Handle existing repository
-    sudo -u cvapp git stash
-    sudo -u cvapp git checkout new-feature-branch
-    sudo -u cvapp git pull origin new-feature-branch
+    # Handle existing repository (always match origin/main; discard local edits)
+    sudo -u cvapp git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+    sudo -u cvapp git checkout -f -B main origin/main
 fi
 ```
 
@@ -564,10 +563,10 @@ curl http://localhost/health
 ## **CI/CD (GitHub Actions)**
 
 - Workflow path: `.github/workflows/terraform.yml`
-- Triggers: push to `new-feature-branch` and manual `workflow_dispatch`
+- Triggers: push to `main` and manual `workflow_dispatch`
 - Tooling: Terraform `1.10.5`, region `ap-south-1`, non-interactive automation
 - Steps: checkout → setup Terraform → configure AWS → `terraform init` (S3+DynamoDB backend via secrets) → validate → fmt check → plan → apply
-- Post-apply: if no infra changes, the workflow reboots the EC2 instance; otherwise it waits for instance health
+- Post-apply: after `terraform apply`, the workflow runs `scripts/deploy_on_server.sh <sha>` on the EC2 instance via SSM Run Command (no reboot; automatic rollback on failure). An EC2 reboot only happens as a fallback if the instance is not reachable over SSM.
 - Authentication: GitHub OIDC role `cv-generator-prod-deploy` in the `Production` environment (no AWS access keys stored in GitHub; see `deploy/aws/README.md`)
 - Required secrets:
   - `S3_BACKEND_BUCKET`, `DYNAMODB_LOCK_TABLE`
