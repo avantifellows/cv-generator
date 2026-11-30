@@ -61,6 +61,10 @@ app = FastAPI(
 
 # Mount static files
 app.mount("/static", StaticFiles(directory=str(BASE_PATH / "static")), name="static")
+# Same files under /assets, served by the app itself. On the server, nginx answers
+# /static/ straight from disk and cannot read the app's folder (403), so the form
+# page loads its CSS/JS from /assets/ instead.
+app.mount("/assets", StaticFiles(directory=str(BASE_PATH / "static")), name="assets")
 
 # Setup templates
 templates = Jinja2Templates(directory="templates")
