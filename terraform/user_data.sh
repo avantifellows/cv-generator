@@ -88,16 +88,15 @@ if [ ! -d "/home/cvapp/app/.git" ]; then
     cd /home/cvapp
     sudo -u cvapp git clone ${repo_url} app
     cd /home/cvapp/app
-    sudo -u cvapp git checkout new-feature-branch
+    sudo -u cvapp git checkout main
 else
     echo "Repository exists, updating..."
     cd /home/cvapp/app
-    # Stash any uncommitted changes
-    sudo -u cvapp git stash
-    # Checkout the specific branch
-    sudo -u cvapp git checkout new-feature-branch
-    # Pull the latest changes from the branch
-    sudo -u cvapp git pull origin new-feature-branch
+    # Always match origin/main; local edits to tracked files on the server are
+    # intentionally discarded. Untracked/ignored paths (venv/, generated/) are
+    # not touched.
+    sudo -u cvapp git fetch --prune origin
+    sudo -u cvapp git checkout -f -B main origin/main
 fi
 
 cd /home/cvapp/app

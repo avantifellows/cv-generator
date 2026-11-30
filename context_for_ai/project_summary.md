@@ -197,7 +197,7 @@ Provisioning highlights (user data):
 ### **CI/CD (GitHub Actions)**
 
 - Workflow path: `.github/workflows/terraform.yml`
-- Triggers on pushes to `new-feature-branch` and manual runs (`workflow_dispatch`)
+- Triggers on pushes to `main` and manual runs (`workflow_dispatch`)
 - Executes: checkout → setup Terraform (v1.10.5) → configure AWS → `terraform init` with S3 + DynamoDB backend from secrets → validate → fmt check → plan → apply
 - If no infra changes are applied, the job reboots the EC2 instance to refresh the app; otherwise it waits for the instance to be healthy
 - Authentication: GitHub Actions assumes the `cv-generator-prod-deploy` IAM role via GitHub OIDC in the `Production` environment (no AWS access keys stored in GitHub; see `deploy/aws/README.md`)
@@ -461,7 +461,7 @@ ssh -i ~/.ssh/AvantiFellows.pem ubuntu@<ELASTIC_IP>
 # Update application (idempotent user data can also be re-run)
 sudo su - cvapp
 cd /home/cvapp/app
-git pull origin new-feature-branch
+git pull origin main
 ./venv/bin/pip install -r requirements.txt
 sudo systemctl restart cv-generator
 ```

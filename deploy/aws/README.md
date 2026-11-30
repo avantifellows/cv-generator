@@ -1,15 +1,15 @@
 # AWS Deploy Role (`cv-generator-prod-deploy`)
 
-GitHub Actions deploys production from `new-feature-branch` (`.github/workflows/terraform.yml`) by assuming the IAM role `arn:aws:iam::111766607077:role/cv-generator-prod-deploy` over GitHub OIDC. No long-lived AWS access keys are stored in GitHub.
+GitHub Actions deploys production from `main` (`.github/workflows/terraform.yml`) by assuming the IAM role `arn:aws:iam::111766607077:role/cv-generator-prod-deploy` over GitHub OIDC. No long-lived AWS access keys are stored in GitHub.
 
 This role is **created and updated manually** (`ManagedBy=manual`, outside `terraform/`), matching the convention used by other Avanti Fellows projects. It uses the existing account OIDC provider `arn:aws:iam::111766607077:oidc-provider/token.actions.githubusercontent.com` and trusts only `repo:avantifellows/cv-generator:environment:Production` (never `pull_request` refs). No permissions boundary is attached; permissions live in a single inline policy named `deploy`.
 
 ## Rollout order
 
-1. **Create the `Production` GitHub environment first**, with deployment branch rules restricted exclusively to `new-feature-branch`, **before** creating the IAM role (so no other branch can claim `environment:Production` while the role exists).
+1. **Create the `Production` GitHub environment first**, with deployment branch rules restricted exclusively to `main`, **before** creating the IAM role (so no other branch can claim `environment:Production` while the role exists).
 2. **Create the IAM role and attach the inline `deploy` policy** (commands below).
 3. **Run `./deploy/aws/simulate.sh`** to verify expected allows and denies (you can also dry-run before step 2 with `./deploy/aws/simulate.sh --policy-file deploy/aws/cv-generator-prod-deploy-policy.json`).
-4. **Merge the PR** to `new-feature-branch`.
+4. **Merge the PR** to `main`.
 
 ## Create or update the role
 
@@ -94,6 +94,6 @@ Anyone who can deploy to `Production` can change the contents of `cv-generator-a
 
 This is still far better than AWS root keys. The deploy role itself has no billing or account-level control, no IAM user management and no write access to other roles; the escalation path above reaches account admin, but not root-only actions. Its credentials are short-lived and can only be obtained from the `Production` GitHub environment.
 
-Until the permissions boundary below exists, the real control is who can get code into `new-feature-branch`: branch protection on that branch plus the `Production` environment's deployment-branch rule.
+Until the permissions boundary below exists, the real control is who can get code into `main`: branch protection on that branch plus the `Production` environment's deployment-branch rule.
 
 The real fix is a manually created **permissions boundary** attached to `cv-generator-ec2-role` and enforced via `iam:PermissionsBoundary` conditions on the deploy role — tracked as a follow-up.

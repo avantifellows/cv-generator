@@ -86,11 +86,11 @@ cd "$APP_DIR"
 PREV_SHA="$(sudo -H -u cvapp git rev-parse HEAD)"
 echo "Current commit before deploy: ${PREV_SHA}"
 
-echo "Fetching new-feature-branch and verifying ${DEPLOY_SHA}..."
-sudo -H -u cvapp git fetch origin new-feature-branch
+echo "Fetching remote branches and verifying ${DEPLOY_SHA}..."
+sudo -H -u cvapp git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
 
 if ! sudo -H -u cvapp git cat-file -e "${DEPLOY_SHA}^{commit}"; then
-  echo "commit ${DEPLOY_SHA} not found after fetching new-feature-branch" >&2
+  echo "commit ${DEPLOY_SHA} not found after fetching origin" >&2
   exit 1
 fi
 
