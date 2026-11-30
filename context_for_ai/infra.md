@@ -344,7 +344,7 @@ if [ ! -d "/home/cvapp/app/.git" ]; then
     sudo -u cvapp git checkout main
 else
     # Handle existing repository (always match origin/main; discard local edits)
-    sudo -u cvapp git fetch --prune origin
+    sudo -u cvapp git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
     sudo -u cvapp git checkout -f -B main origin/main
 fi
 ```
@@ -566,7 +566,7 @@ curl http://localhost/health
 - Triggers: push to `main` and manual `workflow_dispatch`
 - Tooling: Terraform `1.10.5`, region `ap-south-1`, non-interactive automation
 - Steps: checkout → setup Terraform → configure AWS → `terraform init` (S3+DynamoDB backend via secrets) → validate → fmt check → plan → apply
-- Post-apply: if no infra changes, the workflow reboots the EC2 instance; otherwise it waits for instance health
+- Post-apply: after `terraform apply`, the workflow runs `scripts/deploy_on_server.sh <sha>` on the EC2 instance via SSM Run Command (no reboot; automatic rollback on failure). An EC2 reboot only happens as a fallback if the instance is not reachable over SSM.
 - Authentication: GitHub OIDC role `cv-generator-prod-deploy` in the `Production` environment (no AWS access keys stored in GitHub; see `deploy/aws/README.md`)
 - Required secrets:
   - `S3_BACKEND_BUCKET`, `DYNAMODB_LOCK_TABLE`

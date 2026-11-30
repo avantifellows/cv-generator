@@ -95,7 +95,7 @@ else
     # Always match origin/main; local edits to tracked files on the server are
     # intentionally discarded. Untracked/ignored paths (venv/, generated/) are
     # not touched.
-    sudo -u cvapp git fetch --prune origin
+    sudo -u cvapp git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
     sudo -u cvapp git checkout -f -B main origin/main
 fi
 

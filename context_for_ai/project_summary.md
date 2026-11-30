@@ -199,7 +199,7 @@ Provisioning highlights (user data):
 - Workflow path: `.github/workflows/terraform.yml`
 - Triggers on pushes to `main` and manual runs (`workflow_dispatch`)
 - Executes: checkout → setup Terraform (v1.10.5) → configure AWS → `terraform init` with S3 + DynamoDB backend from secrets → validate → fmt check → plan → apply
-- If no infra changes are applied, the job reboots the EC2 instance to refresh the app; otherwise it waits for the instance to be healthy
+- After `terraform apply`, an SSM Run Command executes `scripts/deploy_on_server.sh <sha>` on the EC2 instance (no reboot; automatic rollback on failure); an EC2 reboot only happens as a fallback if the instance is not reachable over SSM
 - Authentication: GitHub Actions assumes the `cv-generator-prod-deploy` IAM role via GitHub OIDC in the `Production` environment (no AWS access keys stored in GitHub; see `deploy/aws/README.md`)
 - Required secrets: `S3_BACKEND_BUCKET`, `DYNAMODB_LOCK_TABLE`, `CLOUDFLARE_API_TOKEN`, `APP_S3_BUCKET_NAME`, `APP_S3_PREFIX`, `SHARE_TOKEN_KEY`
 - Environment overrides: `TF_VAR_repo_url` (repo to deploy), `AWS_REGION` (defaults to `ap-south-1`)
