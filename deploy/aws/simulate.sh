@@ -53,9 +53,14 @@ while (( $# > 0 )); do
   esac
 done
 
+POLICY_JSON=""
 if [[ -n "$POLICY_FILE" && ! -f "$POLICY_FILE" ]]; then
   echo "Policy file not found: $POLICY_FILE" >&2
   exit 2
+fi
+if [[ -n "$POLICY_FILE" ]]; then
+  # Pass the policy minified: the CLI mangles a pretty-printed file:// value for this list parameter.
+  POLICY_JSON="$(jq -c . "$POLICY_FILE")"
 fi
 
 ACCOUNT_ID="111766607077"
@@ -110,7 +115,7 @@ check() {
   if [[ -n "$POLICY_FILE" ]]; then
     cmd=(
       aws iam simulate-custom-policy
-      --policy-input-list "file://${POLICY_FILE}"
+      --policy-input-list "$POLICY_JSON"
       --action-names "$action"
       --output json
     )
