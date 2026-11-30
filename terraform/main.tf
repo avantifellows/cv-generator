@@ -114,7 +114,7 @@ resource "aws_security_group" "cv_generator_sg" {
   }
 }
 
-# Create IAM role for EC2 instance (if needed for future AWS services)
+# Create IAM role for EC2 instance (S3 resume storage and SSM remote management)
 resource "aws_iam_role" "ec2_role" {
   name = "${var.project_name}-ec2-role"
 
@@ -198,6 +198,11 @@ resource "aws_iam_policy" "app_s3_policy" {
 resource "aws_iam_role_policy_attachment" "ec2_app_s3" {
   role       = aws_iam_role.ec2_role.name
   policy_arn = aws_iam_policy.app_s3_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "ec2_ssm" {
+  role       = aws_iam_role.ec2_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
 # User data script for setting up the application

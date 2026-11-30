@@ -99,6 +99,25 @@ The EC2 instance is automatically configured with:
    - Nginx reverse proxy configuration
 4. **Health monitoring**: Health check script at `/home/cvapp/health-check.sh`
 
+## How deploys work
+
+Production deploys are driven by `.github/workflows/terraform.yml` without rebooting the EC2 instance:
+
+1. A push to `new-feature-branch` triggers the workflow (serialized via `concurrency: deploy-production`).
+2. Terraform runs `plan` and `apply`.
+3. Once the instance is `Online` in AWS Systems Manager (falling back to a one-time EC2 reboot only if SSM is not yet registered, e.g. on the very first deploy after attaching `AmazonSSMManagedInstanceCore`), the workflow sends `scripts/deploy_on_server.sh` via SSM Run Command (`AWS-RunShellScript`) with the exact triggering commit SHA.
+4. `scripts/deploy_on_server.sh` waits for any in-progress `cloud-init` run, fetches `new-feature-branch` and resets `/home/cvapp/app` to the exact commit SHA, installs Python dependencies (`pip install -r requirements.txt`) and Chromium if needed, restarts `cv-generator`, and verifies `http://127.0.0.1:8000/health` returns 200 within 60 seconds.
+
+`terraform/user_data.sh` is still configured to run on every boot (`scripts-user, always`), so full bootstrapping remains automatic if the server is ever rebooted or replaced, but boots are now rare during normal code deploys.
+
+### Redeploying by hand
+
+- **Via GitHub Actions**: Trigger the **Terraform Infrastructure** workflow manually from the Actions tab (`workflow_dispatch`) on `new-feature-branch`.
+- **Directly on the server via SSM Session Manager**: Start a session (`aws ssm start-session --target <instance-id>`) and run the deploy script as root with the 40-character commit SHA:
+  ```bash
+  sudo bash /home/cvapp/app/scripts/deploy_on_server.sh <40-char-commit-sha>
+  ```
+
 ## Monitoring and Troubleshooting
 
 ### SSH into the instance:
