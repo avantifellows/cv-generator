@@ -18,14 +18,71 @@ if [[ "$(id -u)" -ne 0 ]]; then
   exit 1
 fi
 
+exec 9>/run/cv-generator-deploy.lock
+flock -w 600 9 || { echo "another deploy is running" >&2; exit 1; }
+
+APP_DIR="/home/cvapp/app"
+ARMED=0
+PREV_SHA=""
+
+poll_health() {
+  local deadline=$((SECONDS + 60))
+  while (( SECONDS < deadline )); do
+    if curl -fsS --max-time 5 http://127.0.0.1:8000/health >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+on_exit() {
+  local rc=$?
+  if (( rc == 0 )) || (( ARMED != 1 )); then
+    exit "$rc"
+  fi
+
+  if [[ -z "$PREV_SHA" || "$PREV_SHA" == "$DEPLOY_SHA" ]]; then
+    echo "Skipping rollback (previous commit matches target commit: ${PREV_SHA:-unknown})." >&2
+    exit "$rc"
+  fi
+
+  trap - EXIT
+  set +e
+
+  echo "Deploy failed (exit ${rc}); rolling back to ${PREV_SHA}..." >&2
+  cd "$APP_DIR" || true
+  sudo -H -u cvapp git reset --hard "$PREV_SHA" || true
+  echo "Rolled back commit: $(sudo -H -u cvapp git rev-parse HEAD || echo unknown)" >&2
+  sudo -H -u cvapp /home/cvapp/app/venv/bin/pip install -q -r requirements.txt || true
+  systemctl restart cv-generator || true
+
+  echo "Checking application health after rollback on http://127.0.0.1:8000/health ..." >&2
+  if poll_health; then
+    echo "Rollback succeeded: cv-generator is healthy on ${PREV_SHA}." >&2
+  else
+    echo "Rollback failed: cv-generator did not become healthy on ${PREV_SHA} within 60 seconds." >&2
+    echo "=== systemctl status cv-generator (after rollback) ===" >&2
+    systemctl status cv-generator --no-pager || true
+    echo "=== journalctl -u cv-generator (last 50 lines, after rollback) ===" >&2
+    journalctl -u cv-generator -n 50 --no-pager || true
+  fi
+
+  exit "$rc"
+}
+trap on_exit EXIT
+
 echo "Waiting for cloud-init to finish (if still running)..."
 cloud-init status --wait || true
 
-APP_DIR="/home/cvapp/app"
 cd "$APP_DIR"
+PREV_SHA="$(sudo -H -u cvapp git rev-parse HEAD)"
+echo "Current commit before deploy: ${PREV_SHA}"
 
 echo "Fetching new-feature-branch and resetting to ${DEPLOY_SHA}..."
 sudo -H -u cvapp git fetch origin new-feature-branch
+
+ARMED=1
 sudo -H -u cvapp git reset --hard "$DEPLOY_SHA"
 echo "Deployed commit: $(sudo -H -u cvapp git rev-parse HEAD)"
 
@@ -39,17 +96,7 @@ echo "Restarting cv-generator service..."
 systemctl restart cv-generator
 
 echo "Checking application health on http://127.0.0.1:8000/health ..."
-deadline=$((SECONDS + 60))
-healthy=false
-while (( SECONDS < deadline )); do
-  if curl -fsS --max-time 5 http://127.0.0.1:8000/health >/dev/null 2>&1; then
-    healthy=true
-    break
-  fi
-  sleep 2
-done
-
-if [[ "$healthy" != "true" ]]; then
+if ! poll_health; then
   echo "Error: health check did not succeed within 60 seconds." >&2
   echo "=== systemctl status cv-generator ===" >&2
   systemctl status cv-generator --no-pager || true
@@ -58,4 +105,5 @@ if [[ "$healthy" != "true" ]]; then
   exit 1
 fi
 
+ARMED=0
 echo "Health check succeeded."
