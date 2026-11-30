@@ -92,6 +92,8 @@ Actions are scoped by ARN and condition keys wherever AWS supports resource-leve
 
 Anyone who can deploy to `Production` can change the contents of `cv-generator-app-s3` / `cv-generator-ec2-ssm-agent` or `cv-generator-ec2-role`'s inline policies to anything (e.g., `"Action": "*"`) and then execute commands on the EC2 instance via SSM, so a `Production` deploy is **effectively account-admin**.
 
-Even with that caveat, this is still far better than AWS root keys: there is no billing or account-level control, no IAM user management, no write access to other roles, credentials are short-lived, and the role can only be assumed from the `Production` GitHub environment.
+This is still far better than AWS root keys. The deploy role itself has no billing or account-level control, no IAM user management and no write access to other roles; the escalation path above reaches account admin, but not root-only actions. Its credentials are short-lived and can only be obtained from the `Production` GitHub environment.
+
+Until the permissions boundary below exists, the real control is who can get code into `new-feature-branch`: branch protection on that branch plus the `Production` environment's deployment-branch rule.
 
 The real fix is a manually created **permissions boundary** attached to `cv-generator-ec2-role` and enforced via `iam:PermissionsBoundary` conditions on the deploy role — tracked as a follow-up.
