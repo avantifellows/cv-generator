@@ -8,22 +8,22 @@ from datetime import datetime
 
 class PersonalInfo(BaseModel):
     """Personal information section of CV"""
-    full_name: str = Field(default="", max_length=100)
-    highest_education: str = Field(default="", max_length=100)  
-    city: str = Field(default="", max_length=100)
-    phone: str = Field(default="", max_length=20)
+    full_name: str = Field(default="")
+    highest_education: str = Field(default="")  
+    city: str = Field(default="")
+    phone: str = Field(default="")
     email: str = Field(default="")
-    github: Optional[str] = Field(None, max_length=100)
-    linkedin: Optional[str] = Field(None, max_length=100)
+    github: Optional[str] = Field(None)
+    linkedin: Optional[str] = Field(None)
 
 
 class EducationEntry(BaseModel):
     """Single education entry"""
-    qualification: str = Field(default="", max_length=100)
-    stream: str = Field(default="", max_length=100)
-    institute: str = Field(default="", max_length=200)
-    year: str = Field(default="", max_length=10)
-    cgpa: str = Field(default="", max_length=10)
+    qualification: str = Field(default="")
+    stream: str = Field(default="")
+    institute: str = Field(default="")
+    year: str = Field(default="")
+    cgpa: str = Field(default="")
 
     @validator('qualification', 'stream', 'institute', 'year', 'cgpa')
     def validate_not_empty(cls, v):
@@ -35,7 +35,7 @@ class EducationEntry(BaseModel):
 class AchievementEntry(BaseModel):
     """Single achievement entry"""
     description: str = Field(default="", max_length=500)
-    year: str = Field(default="", max_length=10)
+    year: str = Field(default="")
 
     @validator('description', 'year')
     def validate_not_empty(cls, v):
@@ -47,7 +47,7 @@ class AchievementEntry(BaseModel):
 class CertificationEntry(BaseModel):
     """Single certification entry"""
     description: str = Field(default="", max_length=500)
-    year: str = Field(default="", max_length=10)
+    year: str = Field(default="")
 
     @validator('description', 'year')
     def validate_not_empty(cls, v):
@@ -59,7 +59,7 @@ class CertificationEntry(BaseModel):
 class PublicationEntry(BaseModel):
     """Single publication entry"""
     description: str = Field(default="", max_length=500)
-    year: str = Field(default="", max_length=10)
+    year: str = Field(default="")
 
     @validator('description', 'year')
     def validate_not_empty(cls, v):
@@ -70,9 +70,9 @@ class PublicationEntry(BaseModel):
 
 class InternshipEntry(BaseModel):
     """Single internship entry"""
-    company: str = Field(default="", max_length=100)
-    role: str = Field(default="", max_length=100)
-    duration: str = Field(default="", max_length=50)
+    company: str = Field(default="")
+    role: str = Field(default="")
+    duration: str = Field(default="")
     points: List[str] = Field(default_factory=list, max_items=5)
 
     @validator('company', 'role', 'duration')
@@ -90,9 +90,9 @@ class InternshipEntry(BaseModel):
 
 class WorkExperienceEntry(BaseModel):
     """Single work experience entry"""
-    company: str = Field(default="", max_length=100)
-    position: str = Field(default="", max_length=100)
-    duration: str = Field(default="", max_length=50)
+    company: str = Field(default="")
+    position: str = Field(default="")
+    duration: str = Field(default="")
     points: List[str] = Field(default_factory=list, max_items=5)
 
     @validator('company', 'position', 'duration')
@@ -110,10 +110,10 @@ class WorkExperienceEntry(BaseModel):
 
 class ProjectEntry(BaseModel):
     """Single project entry"""
-    title: str = Field(default="", max_length=100)
-    type: str = Field(default="", max_length=50)
-    duration: str = Field(default="", max_length=50)
-    repo_link: Optional[str] = Field(None, max_length=200)
+    title: str = Field(default="")
+    type: str = Field(default="")
+    duration: str = Field(default="")
+    repo_link: Optional[str] = Field(None)
     points: List[str] = Field(default_factory=list, max_items=5)
 
     @validator('title', 'type', 'duration')
@@ -131,9 +131,9 @@ class ProjectEntry(BaseModel):
 
 class PositionEntry(BaseModel):
     """Single position of responsibility entry"""
-    club: str = Field(default="", max_length=100)
-    role: str = Field(default="", max_length=100)
-    duration: str = Field(default="", max_length=50)
+    club: str = Field(default="")
+    role: str = Field(default="")
+    duration: str = Field(default="")
     points: List[str] = Field(default_factory=list, max_items=5)
 
     @validator('club', 'role', 'duration')
@@ -176,9 +176,9 @@ class FontSettings(BaseModel):
 
 class CustomSectionDefaultEntry(BaseModel):
     """Single entry in a default-type custom section"""
-    title: str = Field(default="", max_length=200)
-    subtitle: str = Field(default="", max_length=200)
-    duration: str = Field(default="", max_length=100)
+    title: str = Field(default="")
+    subtitle: str = Field(default="")
+    duration: str = Field(default="")
     points: List[str] = Field(default_factory=list, max_items=10)
 
     @validator('title', 'subtitle', 'duration')
@@ -195,7 +195,7 @@ class CustomSectionDefaultEntry(BaseModel):
 class CustomSection(BaseModel):
     """Custom section that can be either default or tabular type"""
     id: str = Field(default="")
-    name: str = Field(default="", max_length=100)
+    name: str = Field(default="")
     type: str = Field(default="default")  # "default" or "tabular"
     # For default type
     entries: List[CustomSectionDefaultEntry] = Field(default_factory=list)
@@ -281,13 +281,13 @@ class CVDocument(BaseModel):
 class CVGenerateRequest(BaseModel):
     """Request model for CV generation from form data"""
     # Personal Information
-    full_name: str = Field(default="", max_length=100)
-    highest_education: str = Field(default="", max_length=100)
-    city: str = Field(default="", max_length=100)
-    phone: str = Field(default="", max_length=20)
+    full_name: str = Field(default="")
+    highest_education: str = Field(default="")
+    city: str = Field(default="")
+    phone: str = Field(default="")
     email: str = Field(default="")
-    github: Optional[str] = Field(None, max_length=100)
-    linkedin: Optional[str] = Field(None, max_length=100)
+    github: Optional[str] = Field(None)
+    linkedin: Optional[str] = Field(None)
     
     # Education (support up to 5 entries)
     education_entries: List[EducationEntry] = Field(default_factory=list, max_items=5)
