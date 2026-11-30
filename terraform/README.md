@@ -111,6 +111,8 @@ Production deploys are driven by `.github/workflows/terraform.yml` without reboo
 
 `terraform/user_data.sh` is still configured to run on every boot (`scripts-user, always`), so full bootstrapping remains automatic if the server is ever rebooted or replaced, but boots are now rare during normal code deploys.
 
+The workflow runs in the `Production` GitHub environment and authenticates to AWS via GitHub OIDC by assuming the `cv-generator-prod-deploy` IAM role (see [deploy/aws/README.md](../deploy/aws/README.md)). No AWS access keys are stored in GitHub.
+
 ### Redeploying by hand
 
 - **Via GitHub Actions**: Trigger the **Terraform Infrastructure** workflow manually from the Actions tab (`workflow_dispatch`) on `new-feature-branch`.

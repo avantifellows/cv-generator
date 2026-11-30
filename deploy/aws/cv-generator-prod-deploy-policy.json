@@ -1,0 +1,351 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3BucketConfig",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:ListBucketVersions",
+        "s3:GetBucket*",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:GetAccelerateConfiguration",
+        "s3:PutBucket*",
+        "s3:PutEncryptionConfiguration"
+      ],
+      "Resource": [
+        "arn:aws:s3:::cv-generator-terraform-state-moh8l579",
+        "arn:aws:s3:::avantifellows-cv-generator-storage"
+      ]
+    },
+    {
+      "Sid": "S3TerraformStateObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::cv-generator-terraform-state-moh8l579/*"
+    },
+    {
+      "Sid": "DynamoDBTerraformLocks",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource",
+        "dynamodb:UpdateTable"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-south-1:111766607077:table/cv-generator-terraform-locks"
+    },
+    {
+      "Sid": "EC2DescribeReadOnly",
+      "Effect": "Allow",
+      "Action": "ec2:Describe*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "EC2InstanceLifecycle",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:TerminateInstances",
+        "ec2:StopInstances",
+        "ec2:StartInstances",
+        "ec2:RebootInstances",
+        "ec2:ModifyInstanceAttribute",
+        "ec2:GetConsoleOutput"
+      ],
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Name": "cv-generator-instance"
+        }
+      }
+    },
+    {
+      "Sid": "EC2RunInstancesInstance",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Name": "cv-generator-instance"
+        }
+      }
+    },
+    {
+      "Sid": "EC2RunInstancesDependencies",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:ap-south-1:111766607077:volume/*",
+        "arn:aws:ec2:ap-south-1:111766607077:network-interface/*",
+        "arn:aws:ec2:ap-south-1:111766607077:subnet/*",
+        "arn:aws:ec2:ap-south-1:111766607077:key-pair/AvantiFellows",
+        "arn:aws:ec2:ap-south-1::image/ami-*"
+      ]
+    },
+    {
+      "Sid": "EC2CreateTagsOnCreate",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": [
+        "arn:aws:ec2:ap-south-1:111766607077:instance/*",
+        "arn:aws:ec2:ap-south-1:111766607077:volume/*",
+        "arn:aws:ec2:ap-south-1:111766607077:network-interface/*",
+        "arn:aws:ec2:ap-south-1:111766607077:security-group/*",
+        "arn:aws:ec2:ap-south-1:111766607077:elastic-ip/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "ec2:CreateAction": [
+            "RunInstances",
+            "CreateSecurityGroup",
+            "AllocateAddress"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "EC2ManageCvGeneratorTags",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:CreateTags",
+        "ec2:DeleteTags"
+      ],
+      "Resource": [
+        "arn:aws:ec2:ap-south-1:111766607077:instance/*",
+        "arn:aws:ec2:ap-south-1:111766607077:security-group/*",
+        "arn:aws:ec2:ap-south-1:111766607077:elastic-ip/eipalloc-0dd0e016f519dbc0e"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Name": [
+            "cv-generator-instance",
+            "cv-generator-security-group",
+            "cv-generator-eip"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "EC2CreateSecurityGroup",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Name": "cv-generator-security-group"
+        }
+      }
+    },
+    {
+      "Sid": "EC2CreateSecurityGroupVpc",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:vpc/*"
+    },
+    {
+      "Sid": "EC2SecurityGroupManage",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
+        "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
+        "ec2:DeleteSecurityGroup",
+        "ec2:RunInstances"
+      ],
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Name": "cv-generator-security-group"
+        }
+      }
+    },
+    {
+      "Sid": "EC2ElasticIPManage",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AssociateAddress",
+        "ec2:DisassociateAddress",
+        "ec2:ReleaseAddress"
+      ],
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:elastic-ip/eipalloc-0dd0e016f519dbc0e"
+    },
+    {
+      "Sid": "EC2ElasticIPInstanceAssociation",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AssociateAddress",
+        "ec2:DisassociateAddress"
+      ],
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Name": "cv-generator-instance"
+        }
+      }
+    },
+    {
+      "Sid": "EC2ElasticIPDisassociateENI",
+      "Effect": "Allow",
+      "Action": "ec2:DisassociateAddress",
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:network-interface/*"
+    },
+    {
+      "Sid": "EC2ElasticIPAllocate",
+      "Effect": "Allow",
+      "Action": "ec2:AllocateAddress",
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:elastic-ip/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Name": "cv-generator-eip"
+        }
+      }
+    },
+    {
+      "Sid": "IAMReadCvGenerator",
+      "Effect": "Allow",
+      "Action": [
+        "iam:Get*",
+        "iam:List*"
+      ],
+      "Resource": [
+        "arn:aws:iam::111766607077:role/cv-generator-*",
+        "arn:aws:iam::111766607077:instance-profile/cv-generator-*",
+        "arn:aws:iam::111766607077:policy/cv-generator-*"
+      ]
+    },
+    {
+      "Sid": "IAMManageCvGeneratorRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::111766607077:role/cv-generator-*"
+    },
+    {
+      "Sid": "IAMAttachCvGeneratorPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::111766607077:role/cv-generator-*",
+      "Condition": {
+        "ArnLike": {
+          "iam:PolicyARN": "arn:aws:iam::111766607077:policy/cv-generator-*"
+        }
+      }
+    },
+    {
+      "Sid": "IAMManageCvGeneratorPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreatePolicy",
+        "iam:DeletePolicy",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion",
+        "iam:TagPolicy",
+        "iam:UntagPolicy"
+      ],
+      "Resource": "arn:aws:iam::111766607077:policy/cv-generator-*"
+    },
+    {
+      "Sid": "IAMManageCvGeneratorInstanceProfiles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:UntagInstanceProfile"
+      ],
+      "Resource": "arn:aws:iam::111766607077:instance-profile/cv-generator-*"
+    },
+    {
+      "Sid": "IAMPassEc2Role",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::111766607077:role/cv-generator-ec2-role",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ec2.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "IAMDenySelfModification",
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": "arn:aws:iam::111766607077:role/cv-generator-prod-deploy"
+    },
+    {
+      "Sid": "KMSViaEC2ForEBS",
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:GenerateDataKeyWithoutPlaintext",
+        "kms:ReEncrypt*"
+      ],
+      "Resource": "arn:aws:kms:ap-south-1:111766607077:key/*",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "ec2.ap-south-1.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "SSMSendCommandDocument",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": "arn:aws:ssm:ap-south-1::document/AWS-RunShellScript"
+    },
+    {
+      "Sid": "SSMSendCommandInstance",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": "arn:aws:ec2:ap-south-1:111766607077:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "ssm:resourceTag/Name": "cv-generator-instance"
+        }
+      }
+    },
+    {
+      "Sid": "SSMCommandStatusAndCancel",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:CancelCommand",
+        "ssm:GetCommandInvocation",
+        "ssm:ListCommandInvocations",
+        "ssm:DescribeInstanceInformation"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
