@@ -568,8 +568,8 @@ curl http://localhost/health
 - Tooling: Terraform `1.10.5`, region `ap-south-1`, non-interactive automation
 - Steps: checkout → setup Terraform → configure AWS → `terraform init` (S3+DynamoDB backend via secrets) → validate → fmt check → plan → apply
 - Post-apply: if no infra changes, the workflow reboots the EC2 instance; otherwise it waits for instance health
+- Authentication: GitHub OIDC role `cv-generator-prod-deploy` in the `Production` environment (no AWS access keys stored in GitHub; see `deploy/aws/README.md`)
 - Required secrets:
-  - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
   - `S3_BACKEND_BUCKET`, `DYNAMODB_LOCK_TABLE`
   - `CLOUDFLARE_API_TOKEN`
   - `APP_S3_BUCKET_NAME`, `APP_S3_PREFIX`

@@ -4,6 +4,13 @@ GitHub Actions deploys production from `new-feature-branch` (`.github/workflows/
 
 This role is **created and updated manually** (`ManagedBy=manual`, outside `terraform/`), matching the convention used by other Avanti Fellows projects. It uses the existing account OIDC provider `arn:aws:iam::111766607077:oidc-provider/token.actions.githubusercontent.com` and trusts only `repo:avantifellows/cv-generator:environment:Production` (never `pull_request` refs). No permissions boundary is attached; permissions live in a single inline policy named `deploy`.
 
+## Rollout order
+
+1. **Create the `Production` GitHub environment first**, with deployment branch rules restricted exclusively to `new-feature-branch`, **before** creating the IAM role (so no other branch can claim `environment:Production` while the role exists).
+2. **Create the IAM role and attach the inline `deploy` policy** (commands below).
+3. **Run `./deploy/aws/simulate.sh`** to verify expected allows and denies (you can also dry-run before step 2 with `./deploy/aws/simulate.sh --policy-file deploy/aws/cv-generator-prod-deploy-policy.json`).
+4. **Merge the PR** to `new-feature-branch`.
+
 ## Create or update the role
 
 Run from the repository root with an IAM-admin AWS profile:
@@ -40,7 +47,11 @@ Verify effective permissions with the IAM Policy Simulator before cutting over:
 ./deploy/aws/simulate.sh
 ```
 
-> **Note:** If Elastic IP `eipalloc-0dd0e016f519dbc0e` is ever replaced with a new allocation, update its ARN in `deploy/aws/cv-generator-prod-deploy-policy.json` and re-run `put-role-policy`.
+> **Notes:**
+> - OIDC role sessions last **1 hour** by default, matching the workflow job's `timeout-minutes: 60`. If `timeout-minutes` is raised, also set `role-duration-seconds` in `.github/workflows/terraform.yml` and raise the role's `--max-session-duration`.
+> - Root EBS volume modifications (`ec2:ModifyVolume`) are admin-only by design.
+> - Changing the EC2 role's trust policy (`iam:UpdateAssumeRolePolicy`) is admin-only by design.
+> - If Elastic IP `eipalloc-0dd0e016f519dbc0e` is ever replaced with a new allocation, update its ARN in `deploy/aws/cv-generator-prod-deploy-policy.json` and re-run `put-role-policy`.
 
 ## Inline policy statements (`deploy`)
 
@@ -48,7 +59,7 @@ Actions are scoped by ARN and condition keys wherever AWS supports resource-leve
 
 | Sid | What needs it |
 | --- | --- |
-| `S3BucketConfig` | Terraform backend init and Terraform refresh/apply on both `cv-generator-terraform-state-moh8l579` and `avantifellows-cv-generator-storage` (versioning, encryption, public access block, tags). No `s3:DeleteBucket`. |
+| `S3BucketConfig` | Terraform backend init and Terraform refresh/apply on both `cv-generator-terraform-state-moh8l579` and `avantifellows-cv-generator-storage`. Writes are restricted to `PutBucketVersioning`, `PutBucketPublicAccessBlock`, `PutBucketTagging`, and `PutEncryptionConfiguration` (no `PutBucketPolicy`, `PutBucketAcl`, or `DeleteBucket`). |
 | `S3TerraformStateObjects` | Terraform S3 backend reading, writing, and deleting state objects in `cv-generator-terraform-state-moh8l579/*` only. No object access on the app resume bucket. |
 | `DynamoDBTerraformLocks` | Terraform state locking and managing `cv-generator-terraform-locks`. No `dynamodb:DeleteTable`. |
 | `EC2DescribeReadOnly` | Terraform refresh/data sources (`aws_ami`, `aws_key_pair`, instance, SG, EIP) and workflow waiters (`describe-instances`, `instance-running`, `instance-status-ok`). Uses `Resource: "*"` because `ec2:Describe*` does not support resource-level permissions. |
@@ -59,16 +70,17 @@ Actions are scoped by ARN and condition keys wherever AWS supports resource-leve
 | `EC2ManageCvGeneratorTags` | Updating or deleting tags on existing cv-generator EC2 resources already tagged with one of the cv-generator `Name` tags. |
 | `EC2CreateSecurityGroup` | Creating the security group if recreated by Terraform; requires request tag `Name = cv-generator-security-group`. |
 | `EC2CreateSecurityGroupVpc` | VPC resource check required alongside `EC2CreateSecurityGroup` when creating a security group in `ap-south-1`. |
-| `EC2SecurityGroupManage` | Managing ingress/egress rules, deleting, or attaching the security group during `RunInstances`, conditioned on `aws:ResourceTag/Name = cv-generator-security-group`. |
+| `EC2SecurityGroupManage` | Managing ingress/egress rules, modifying instance security groups (`ModifyInstanceAttribute`), deleting, or attaching the security group during `RunInstances`, conditioned on `aws:ResourceTag/Name = cv-generator-security-group`. |
 | `EC2ElasticIPManage` | Associating, disassociating, and releasing the pinned Elastic IP (`eipalloc-0dd0e016f519dbc0e`) during normal runs and instance replacement. |
-| `EC2ElasticIPInstanceAssociation` | Instance-side resource check for `ec2:AssociateAddress` / `ec2:DisassociateAddress` on instances tagged `Name = cv-generator-instance`. |
-| `EC2ElasticIPDisassociateENI` | ENI-side resource check for `ec2:DisassociateAddress` when detaching `eipalloc-0dd0e016f519dbc0e` from an instance's untagged network interface during replacement (cannot detach other EIPs because `elastic-ip` is pinned to `eipalloc-0dd0e016f519dbc0e`). |
+| `EC2ElasticIPInstanceAssociation` | Instance-side resource check for `ec2:AssociateAddress` on instances tagged `Name = cv-generator-instance`. |
+| `EC2ElasticIPNetworkInterface` | ENI-side resource check for `ec2:AssociateAddress` and `ec2:DisassociateAddress` (`AssociateAddress` remains limited to `eipalloc-0dd0e016f519dbc0e` via `EC2ElasticIPManage`). |
+| `EC2ElasticIPDisassociateAfterReplace` | Allows `ec2:DisassociateAddress` on `arn:aws:ec2:ap-south-1:111766607077:*/*`, which AWS evaluates when Terraform's `aws_eip` disassociates the old association during `-replace=aws_instance.cv_generator`. |
 | `EC2ElasticIPAllocate` | Allocating a new Elastic IP if ever needed, requiring request tag `Name = cv-generator-eip`. |
 | `IAMReadCvGenerator` | Terraform refresh of `role/cv-generator-*`, `instance-profile/cv-generator-*`, and `policy/cv-generator-*`. |
-| `IAMManageCvGeneratorRoles` | Terraform managing `cv-generator-ec2-role` (create/delete/update/tag/inline policies). |
-| `IAMAttachCvGeneratorPolicies` | Terraform attaching/detaching managed policies on `role/cv-generator-*`, restricted via `iam:PolicyARN` to `policy/cv-generator-*` (blocks attaching AWS-managed policies like `AdministratorAccess`). |
-| `IAMManageCvGeneratorPolicies` | Terraform managing `cv-generator-app-s3` and `cv-generator-ec2-ssm-agent` policy versions and tags. |
-| `IAMManageCvGeneratorInstanceProfiles` | Terraform managing `cv-generator-ec2-profile` and its role membership. |
+| `IAMManageCvGeneratorRoles` | Terraform managing `role/cv-generator-ec2-role` only (create/delete/update/tag/inline policies; `iam:UpdateAssumeRolePolicy` excluded). |
+| `IAMAttachCvGeneratorPolicies` | Terraform attaching/detaching managed policies on `role/cv-generator-ec2-role`, restricted via `ArnEquals` on `iam:PolicyARN` to `cv-generator-app-s3` and `cv-generator-ec2-ssm-agent`. |
+| `IAMManageCvGeneratorPolicies` | Terraform managing `cv-generator-app-s3` and `cv-generator-ec2-ssm-agent` policy versions and tags only. |
+| `IAMManageCvGeneratorInstanceProfiles` | Terraform managing `instance-profile/cv-generator-ec2-profile` and its role membership only. |
 | `IAMPassEc2Role` | Passing `cv-generator-ec2-role` to `ec2.amazonaws.com` during `RunInstances`. |
 | `IAMDenySelfModification` | Explicit `Deny` on `iam:*` for `role/cv-generator-prod-deploy` so the deploy role can never inspect or modify itself despite matching `role/cv-generator-*`. |
 | `KMSViaEC2ForEBS` | Encrypting/decrypting the default `aws/ebs` KMS key when EC2 provisions the encrypted `gp3` root volume (`kms:ViaService = ec2.ap-south-1.amazonaws.com`). |
@@ -78,6 +90,8 @@ Actions are scoped by ARN and condition keys wherever AWS supports resource-leve
 
 ## Known residual risk
 
-Terraform manages `cv-generator-ec2-role` and the `cv-generator-*` IAM policies attached to it, and the workflow can run shell commands on the EC2 instance via SSM (`AWS-RunShellScript`). Anyone who can trigger a `Production` deploy could therefore modify the EC2 role's `cv-generator-*` policies (or inline policies) and run commands on the instance with those permissions.
+Anyone who can deploy to `Production` can change the contents of `cv-generator-app-s3` / `cv-generator-ec2-ssm-agent` or `cv-generator-ec2-role`'s inline policies to anything (e.g., `"Action": "*"`) and then execute commands on the EC2 instance via SSM, so a `Production` deploy is **effectively account-admin**.
 
-The real security boundary is **branch protection on `new-feature-branch`** combined with **GitHub `Production` environment protection rules** (restricting deployments to `new-feature-branch` and requiring approval where desired).
+Even with that caveat, this is still far better than AWS root keys: there is no billing or account-level control, no IAM user management, no write access to other roles, credentials are short-lived, and the role can only be assumed from the `Production` GitHub environment.
+
+The real fix is a manually created **permissions boundary** attached to `cv-generator-ec2-role` and enforced via `iam:PermissionsBoundary` conditions on the deploy role — tracked as a follow-up.
