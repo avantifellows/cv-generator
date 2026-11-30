@@ -99,6 +99,26 @@ The EC2 instance is automatically configured with:
    - Nginx reverse proxy configuration
 4. **Health monitoring**: Health check script at `/home/cvapp/health-check.sh`
 
+## How deploys work
+
+Production deploys are driven by `.github/workflows/terraform.yml` without rebooting the EC2 instance:
+
+1. A push to `new-feature-branch` triggers the workflow (serialized via `concurrency: deploy-production`).
+2. Terraform runs `plan` and `apply`.
+3. Once the instance is `Online` in AWS Systems Manager, the workflow sends `scripts/deploy_on_server.sh` via SSM Run Command (`AWS-RunShellScript`) with the exact triggering commit SHA. If SSM does not come online within 5 minutes, the workflow falls back to a one-time EC2 reboot and waits for SSM registration. Note that the very first deploy after attaching the custom SSM agent IAM policy (`cv-generator-ec2-ssm-agent`) will most likely take this one-time reboot fallback, because the SSM agent waits 25–30 minutes before retrying after an `AccessDenied` (longer than the 5-minute wait).
+4. On the server, `scripts/deploy_on_server.sh` acquires an exclusive lock (`/run/cv-generator-deploy.lock` via `flock`) so concurrent CI and manual deploys cannot overlap, waits up to 20 minutes for any in-progress `cloud-init` run, records the current commit, fetches `new-feature-branch`, verifies the target commit exists, and resets `/home/cvapp/app` to the exact commit SHA, installs Python dependencies (`pip install -r requirements.txt`) and Chromium if needed, restarts `cv-generator`, and verifies `http://127.0.0.1:8000/health` returns 200 within 60 seconds.
+5. **Automatic rollback on failure**: If anything fails after `git reset --hard` (dependency install, service restart, or health check) and the previous commit differs from the target commit, `scripts/deploy_on_server.sh` automatically rolls back to the previous commit, reinstalls its `requirements.txt`, restarts `cv-generator`, checks `/health` for up to 60 seconds, and still exits non-zero so the workflow fails visibly.
+
+`terraform/user_data.sh` is still configured to run on every boot (`scripts-user, always`), so full bootstrapping remains automatic if the server is ever rebooted or replaced, but boots are now rare during normal code deploys.
+
+### Redeploying by hand
+
+- **Via GitHub Actions**: Trigger the **Terraform Infrastructure** workflow manually from the Actions tab (`workflow_dispatch`) on `new-feature-branch`.
+- **Directly on the server via SSM Session Manager**: Start a session (`aws ssm start-session --target <instance-id>`) and run the deploy script as root with the 40-character commit SHA:
+  ```bash
+  sudo bash /home/cvapp/app/scripts/deploy_on_server.sh <40-char-commit-sha>
+  ```
+
 ## Monitoring and Troubleshooting
 
 ### SSH into the instance:

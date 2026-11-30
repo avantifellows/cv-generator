@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 env:
   TF_VERSION: "1.10.5"
   AWS_REGION: "ap-south-1"
@@ -24,7 +28,7 @@ jobs:
   terraform:
     name: 'Terraform Plan & Apply'
     runs-on: ubuntu-latest
-    timeout-minutes: 20  # Prevent hanging workflows
+    timeout-minutes: 60  # Allow time for fallback reboot + slow cloud-init + SSM deploy if needed
     
     # Working directory for all terraform commands
     defaults:
@@ -121,72 +125,327 @@ jobs:
       if: always()
       id: instance
       run: |
-        set -e
-        
+        set -euo pipefail
+
         # Try to get instance ID from terraform output first
         echo "🔍 Attempting to get instance ID from terraform output..."
-        if INSTANCE_ID=$(terraform output -raw ec2_instance_id 2>/dev/null) && [ -n "$INSTANCE_ID" ] && [ "$INSTANCE_ID" != "null" ]; then
+        if INSTANCE_ID="$(terraform output -raw instance_id 2>/dev/null)" && [[ -n "$INSTANCE_ID" && "$INSTANCE_ID" != "null" ]]; then
           echo "✅ Found instance ID from terraform output: $INSTANCE_ID"
         else
           echo "⚠️ Terraform output not available, searching by tags..."
-          # Fallback to finding instance by tag
-          INSTANCE_ID=$(aws ec2 describe-instances \
+          # Fallback to finding instance by tag; refuse if more than one matches
+          instances_json="$(aws ec2 describe-instances \
             --filters "Name=tag:Name,Values=cv-generator*" "Name=instance-state-name,Values=running" \
-            --query "Reservations[0].Instances[0].InstanceId" \
-            --output text 2>/dev/null || echo "")
-          
-          if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" == "None" ] || [ "$INSTANCE_ID" == "null" ]; then
-            echo "❌ Could not find EC2 instance to reboot"
+            --query "Reservations[].Instances[].InstanceId" \
+            --output json)"
+          mapfile -t INSTANCE_IDS < <(jq -r '.[]' <<< "$instances_json")
+
+          if (( ${#INSTANCE_IDS[@]} == 0 )); then
+            echo "❌ Could not find any running EC2 instance matching tag Name=cv-generator*" >&2
+            exit 1
+          elif (( ${#INSTANCE_IDS[@]} > 1 )); then
+            echo "❌ Refusing to deploy: expected 1 running EC2 instance matching tag Name=cv-generator*, found ${#INSTANCE_IDS[@]} (${INSTANCE_IDS[*]})" >&2
             exit 1
           fi
+
+          INSTANCE_ID="${INSTANCE_IDS[0]}"
           echo "✅ Found instance ID by tag: $INSTANCE_ID"
         fi
-        
+
         # Validate instance ID format
         if [[ ! "$INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]]; then
-          echo "❌ Invalid instance ID format: $INSTANCE_ID"
+          echo "❌ Invalid instance ID format: $INSTANCE_ID" >&2
           exit 1
         fi
-        
+
         # Clean output for GitHub Actions
         echo "instance_id=${INSTANCE_ID}" >> "$GITHUB_OUTPUT"
         echo "Found EC2 instance: $INSTANCE_ID"
 
-    # Reboot EC2 instance (only if terraform didn't make changes)
-    - name: Reboot EC2 Instance
-      if: steps.apply.outputs.apply_changes == 'false' && steps.instance.outputs.instance_id != ''
-      run: |
-        echo "🔄 No terraform changes were made, rebooting EC2 instance to refresh application"
-        echo "🔄 Rebooting EC2 instance: ${{ steps.instance.outputs.instance_id }}"
-        aws ec2 reboot-instances --instance-ids ${{ steps.instance.outputs.instance_id }}
-        echo "✅ Reboot command sent successfully"
-
-    # Wait for instance to be running (after terraform changes OR reboot)
+    # Wait for instance to be running (only after Terraform changes)
     - name: Wait for Instance to be Running
-      if: steps.instance.outputs.instance_id != ''
+      if: steps.apply.outputs.apply_changes == 'true' && steps.instance.outputs.instance_id != ''
+      env:
+        INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
       run: |
-        if [ "${{ steps.apply.outputs.apply_changes }}" == "true" ]; then
-          echo "⏳ Waiting for instance to be running after terraform changes..."
-        else
-          echo "⏳ Waiting for instance to complete reboot and become running..."
-        fi
-        aws ec2 wait instance-running --instance-ids ${{ steps.instance.outputs.instance_id }}
+        set -euo pipefail
+        echo "⏳ Waiting for instance ${INSTANCE_ID} to be running after terraform changes..."
+        aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
         echo "✅ Instance is now running"
 
-    # Wait for instance to pass status checks
+    # Wait for instance to pass status checks (only after Terraform changes)
     - name: Wait for Instance Status Checks
-      if: steps.instance.outputs.instance_id != ''
+      if: steps.apply.outputs.apply_changes == 'true' && steps.instance.outputs.instance_id != ''
+      env:
+        INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
       run: |
-        echo "⏳ Waiting for instance to pass status checks..."
-        aws ec2 wait instance-status-ok --instance-ids ${{ steps.instance.outputs.instance_id }}
+        set -euo pipefail
+        echo "⏳ Waiting for instance ${INSTANCE_ID} to pass status checks..."
+        aws ec2 wait instance-status-ok --instance-ids "$INSTANCE_ID"
         echo "✅ Instance has passed all status checks and is ready"
+
+    # Wait for the instance to be Online in AWS Systems Manager
+    - name: Wait for SSM
+      id: ssm_wait
+      if: steps.instance.outputs.instance_id != ''
+      env:
+        INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
+      run: |
+        set -euo pipefail
+        echo "🔍 Checking SSM status for instance ${INSTANCE_ID} (up to 5 minutes)..."
+        err_file="$(mktemp)"
+        trap 'rm -f "$err_file"' EXIT
+
+        deadline=$((SECONDS + 300))
+        online=false
+        last_status="Unknown"
+
+        while (( SECONDS < deadline )); do
+          if status_out="$(aws ssm describe-instance-information \
+            --filters "Key=InstanceIds,Values=${INSTANCE_ID}" \
+            --query "InstanceInformationList[0].PingStatus" \
+            --output text 2>"$err_file")"; then
+            last_status="$status_out"
+            echo "SSM PingStatus: ${last_status}"
+            if [[ "$last_status" == "Online" ]]; then
+              online=true
+              break
+            fi
+          else
+            last_status="Error"
+            echo "⚠️ aws ssm describe-instance-information failed (retrying): $(cat "$err_file")" >&2
+          fi
+          sleep 10
+        done
+
+        echo "online=${online}" >> "$GITHUB_OUTPUT"
+        if [[ "$online" == "true" ]]; then
+          echo "✅ Instance ${INSTANCE_ID} is Online in SSM"
+        else
+          echo "⚠️ Instance ${INSTANCE_ID} did not come Online in SSM within 5 minutes (last status: ${last_status})"
+        fi
+
+    # Fallback reboot if SSM never came online (e.g. first deploy after attaching SSM policy)
+    - name: Fallback Reboot and Wait for SSM
+      id: fallback_reboot
+      if: steps.instance.outputs.instance_id != '' && steps.ssm_wait.outputs.online != 'true'
+      env:
+        INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
+      run: |
+        set -euo pipefail
+        echo "🔄 SSM is not Online for ${INSTANCE_ID}; falling back to EC2 reboot..."
+        aws ec2 reboot-instances --instance-ids "$INSTANCE_ID"
+        echo "✅ Reboot command sent; waiting for instance to come back..."
+        sleep 15
+        aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
+        echo "✅ Instance is running; waiting for status checks..."
+        aws ec2 wait instance-status-ok --instance-ids "$INSTANCE_ID"
+        echo "✅ Instance passed status checks; polling SSM for up to 10 minutes..."
+
+        err_file="$(mktemp)"
+        trap 'rm -f "$err_file"' EXIT
+
+        deadline=$((SECONDS + 600))
+        online=false
+        last_status="Unknown"
+
+        while (( SECONDS < deadline )); do
+          if status_out="$(aws ssm describe-instance-information \
+            --filters "Key=InstanceIds,Values=${INSTANCE_ID}" \
+            --query "InstanceInformationList[0].PingStatus" \
+            --output text 2>"$err_file")"; then
+            last_status="$status_out"
+            echo "SSM PingStatus: ${last_status}"
+            if [[ "$last_status" == "Online" ]]; then
+              online=true
+              break
+            fi
+          else
+            last_status="Error"
+            echo "⚠️ aws ssm describe-instance-information failed (retrying): $(cat "$err_file")" >&2
+          fi
+          sleep 15
+        done
+
+        if [[ "$online" != "true" ]]; then
+          echo "❌ Instance ${INSTANCE_ID} is still not Online in SSM after fallback reboot (last status: ${last_status}). Check the instance IAM role (SSM agent policy) and amazon-ssm-agent service." >&2
+          exit 1
+        fi
+
+        echo "rebooted=true" >> "$GITHUB_OUTPUT"
+        echo "✅ Instance ${INSTANCE_ID} is Online in SSM after fallback reboot"
+
+    # Deploy exact commit via SSM Run Command (no reboot)
+    - name: Deploy via SSM
+      id: ssm_deploy
+      if: steps.instance.outputs.instance_id != ''
+      working-directory: .
+      env:
+        INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
+        DEPLOY_SHA: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+        if [[ ! "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "❌ Invalid DEPLOY_SHA: ${DEPLOY_SHA}" >&2
+          exit 1
+        fi
+
+        echo "🚀 Sending SSM deploy command to ${INSTANCE_ID} for commit ${DEPLOY_SHA}..."
+        params_json="$(jq -n \
+          --arg sha "$DEPLOY_SHA" \
+          --rawfile script scripts/deploy_on_server.sh \
+          '{
+            commands: [
+              "f=$(mktemp) || exit 1",
+              "cat <<'\''__DEPLOY_SCRIPT__'\'' >\"$f\"",
+              $script,
+              "__DEPLOY_SCRIPT__",
+              "rc=$?",
+              "if [ \"$rc\" -eq 0 ]; then",
+              ("  bash \"$f\" " + ($sha | @sh) + " </dev/null"),
+              "  rc=$?",
+              "fi",
+              "rm -f \"$f\"",
+              "exit \"$rc\""
+            ],
+            executionTimeout: ["1800"]
+          }')"
+
+        command_id="$(aws ssm send-command \
+          --instance-ids "$INSTANCE_ID" \
+          --document-name "AWS-RunShellScript" \
+          --timeout-seconds 600 \
+          --comment "Deploy cv-generator commit ${DEPLOY_SHA}" \
+          --parameters "$params_json" \
+          --query "Command.CommandId" \
+          --output text)"
+
+        if [[ -z "$command_id" || "$command_id" == "None" || "$command_id" == "null" ]]; then
+          echo "❌ Failed to obtain SSM CommandId" >&2
+          exit 1
+        fi
+
+        echo "command_id=${command_id}" >> "$GITHUB_OUTPUT"
+        echo "✅ Sent SSM command: ${command_id}"
+
+    # Poll SSM command invocation until terminal status and print output
+    - name: Wait for SSM Deploy Command
+      if: steps.ssm_deploy.outputs.command_id != ''
+      env:
+        INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
+        COMMAND_ID: ${{ steps.ssm_deploy.outputs.command_id }}
+      run: |
+        set -euo pipefail
+        echo "⏳ Waiting for SSM command ${COMMAND_ID} on ${INSTANCE_ID} (up to 30 minutes)..."
+        sleep 5
+
+        err_file="$(mktemp)"
+        trap 'rm -f "$err_file"' EXIT
+
+        deadline=$((SECONDS + 1800))
+        invocation_json=""
+        status="Pending"
+
+        while (( SECONDS < deadline )); do
+          if output="$(aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --output json 2>"$err_file")"; then
+            if [[ -s "$err_file" ]]; then
+              echo "⚠️ aws ssm get-command-invocation warning: $(cat "$err_file")" >&2
+            fi
+            invocation_json="$output"
+            status="$(jq -r '.Status // "Pending"' <<< "$invocation_json")"
+            echo "SSM command ${COMMAND_ID} status: ${status}"
+            case "$status" in
+              Pending|InProgress|Delayed|Cancelling)
+                sleep 5
+                ;;
+              *)
+                break
+                ;;
+            esac
+          else
+            err_msg="$(cat "$err_file")"
+            if [[ "$err_msg" == *"InvocationDoesNotExist"* ]]; then
+              echo "Waiting for SSM invocation record..."
+            else
+              echo "⚠️ Transient error polling get-command-invocation (retrying): ${err_msg}" >&2
+            fi
+            sleep 5
+          fi
+        done
+
+        if [[ -n "$invocation_json" ]]; then
+          echo "=== SSM StandardOutputContent ==="
+          jq -r '.StandardOutputContent // ""' <<< "$invocation_json"
+          echo "=== SSM StandardErrorContent ==="
+          jq -r '.StandardErrorContent // ""' <<< "$invocation_json"
+        fi
+
+        if [[ "$status" != "Success" ]]; then
+          echo "❌ SSM deploy command ${COMMAND_ID} failed with status: ${status}" >&2
+          exit 1
+        fi
+
+        echo "✅ SSM deploy command ${COMMAND_ID} succeeded"
 
     # Summary step
     - name: Deployment Summary
+      env:
+        APPLY_CHANGES: ${{ steps.apply.outputs.apply_changes }}
+        FALLBACK_REBOOT: ${{ steps.fallback_reboot.outputs.rebooted }}
+        DEPLOY_SHA: ${{ github.sha }}
+        INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
       run: |
-        if [ "${{ steps.apply.outputs.apply_changes }}" == "true" ]; then
-          echo "📦 Terraform made infrastructure changes - instance was updated"
+        set -euo pipefail
+        if [[ "$APPLY_CHANGES" == "true" ]]; then
+          echo "📦 Terraform applied infrastructure changes"
         else
-          echo "🔄 No terraform changes needed - EC2 instance was rebooted to refresh application"
+          echo "✅ No Terraform infrastructure changes needed"
         fi
-        echo "🚀 Deployment completed successfully" 
+
+        if [[ "$FALLBACK_REBOOT" == "true" ]]; then
+          echo "🔄 Fallback EC2 reboot was performed to bring SSM online, then deployed via SSM"
+        else
+          echo "⚡ Deployed via SSM without rebooting the EC2 instance"
+        fi
+
+        echo "🖥️ Instance: ${INSTANCE_ID}"
+        echo "🔖 Deployed commit: ${DEPLOY_SHA}"
+        echo "🚀 Deployment completed successfully"
+
+    # Cancel SSM deploy command on failure/cancellation only if it has not started running
+    - name: Cancel SSM command on failure
+      if: (failure() || cancelled()) && steps.ssm_deploy.outputs.command_id != ''
+      env:
+        INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
+        COMMAND_ID: ${{ steps.ssm_deploy.outputs.command_id }}
+      run: |
+        set -euo pipefail
+        err_file="$(mktemp)"
+        trap 'rm -f "$err_file"' EXIT
+
+        status="Pending"
+        if output="$(aws ssm get-command-invocation \
+          --command-id "$COMMAND_ID" \
+          --instance-id "$INSTANCE_ID" \
+          --output json 2>"$err_file")"; then
+          if [[ -s "$err_file" ]]; then
+            echo "⚠️ aws ssm get-command-invocation warning: $(cat "$err_file")" >&2
+          fi
+          status="$(jq -r '.Status // "Pending"' <<< "$output")"
+        else
+          echo "⚠️ Could not look up SSM invocation status (treating as Pending): $(cat "$err_file")" >&2
+          status="Pending"
+        fi
+
+        case "$status" in
+          Pending|Delayed)
+            echo "🛑 Cancelling SSM command ${COMMAND_ID} on ${INSTANCE_ID} (status: ${status})..."
+            aws ssm cancel-command --command-id "$COMMAND_ID" --instance-ids "$INSTANCE_ID" || true
+            ;;
+          *)
+            echo "Not cancelling (status: ${status}); the server-side script will finish or roll back on its own."
+            ;;
+        esac

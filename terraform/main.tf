@@ -114,7 +114,7 @@ resource "aws_security_group" "cv_generator_sg" {
   }
 }
 
-# Create IAM role for EC2 instance (if needed for future AWS services)
+# Create IAM role for EC2 instance (S3 resume storage and SSM remote management)
 resource "aws_iam_role" "ec2_role" {
   name = "${var.project_name}-ec2-role"
 
@@ -198,6 +198,48 @@ resource "aws_iam_policy" "app_s3_policy" {
 resource "aws_iam_role_policy_attachment" "ec2_app_s3" {
   role       = aws_iam_role.ec2_role.name
   policy_arn = aws_iam_policy.app_s3_policy.arn
+}
+
+# Least-privilege SSM agent permissions (avoids AmazonSSMManagedInstanceCore's account-wide ssm:GetParameter* access)
+data "aws_iam_policy_document" "ec2_ssm_agent" {
+  statement {
+    actions = [
+      "ssm:DescribeAssociation",
+      "ssm:GetDeployablePatchSnapshotForInstance",
+      "ssm:GetDocument",
+      "ssm:DescribeDocument",
+      "ssm:GetManifest",
+      "ssm:ListAssociations",
+      "ssm:ListInstanceAssociations",
+      "ssm:PutInventory",
+      "ssm:PutComplianceItems",
+      "ssm:PutConfigurePackageResult",
+      "ssm:UpdateAssociationStatus",
+      "ssm:UpdateInstanceAssociationStatus",
+      "ssm:UpdateInstanceInformation",
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel",
+      "ec2messages:AcknowledgeMessage",
+      "ec2messages:DeleteMessage",
+      "ec2messages:FailMessage",
+      "ec2messages:GetEndpoint",
+      "ec2messages:GetMessages",
+      "ec2messages:SendReply",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_policy" "ec2_ssm_agent" {
+  name   = "${var.project_name}-ec2-ssm-agent"
+  policy = data.aws_iam_policy_document.ec2_ssm_agent.json
+}
+
+resource "aws_iam_role_policy_attachment" "ec2_ssm_agent" {
+  role       = aws_iam_role.ec2_role.name
+  policy_arn = aws_iam_policy.ec2_ssm_agent.arn
 }
 
 # User data script for setting up the application
