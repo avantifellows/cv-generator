@@ -1,0 +1,4 @@
+# Every change to main needs approval from one of these people
+# (branch protection on main requires a code-owner review).
+# Keep this list to people who know the deploy and the server.
+* @deepansh96 @amogh-gawaskar @pritamps @suryabulusu
